@@ -128,12 +128,13 @@ private:
     class KnobLookAndFeel final : public juce::LookAndFeel_V4
     {
     public:
-        void drawRotarySlider (juce::Graphics& g,
-                               int x, int y, int width, int height,
-                               float sliderPos,
-                               float rotaryStartAngle,
-                               float rotaryEndAngle,
+        void setCoreAnimation (float pulse, float audio) noexcept { corePulse = pulse; coreAudio = audio; }
+        void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
+                               float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
                                juce::Slider& slider) override;
+    private:
+        float corePulse = 0.0f;
+        float coreAudio = 0.0f;
     };
 
     class GlowLabelLookAndFeel final : public juce::LookAndFeel_V4
@@ -216,6 +217,8 @@ private:
 
     Page currentPage = Page::suppressor;
     std::array<float, 6> moduleVisualFade { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float animationPhase = 0.0f;
+    float smoothedAudioEnvelope = 0.0f;
 
     juce::Label brandLabel;
 
