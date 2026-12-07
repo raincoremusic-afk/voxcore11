@@ -330,7 +330,7 @@ bool VOX_COREAudioProcessor::isMidiEffect() const
    #endif
 }
 
-double VOX_COREAudioProcessor::getTailLengthSeconds() const { return 0.0; }
+double VOX_COREAudioProcessor::getTailLengthSeconds() const { return 0.6; }
 int VOX_COREAudioProcessor::getNumPrograms() { return 1; }
 int VOX_COREAudioProcessor::getCurrentProgram() { return 0; }
 void VOX_COREAudioProcessor::setCurrentProgram (int index) { juce::ignoreUnused (index); }
