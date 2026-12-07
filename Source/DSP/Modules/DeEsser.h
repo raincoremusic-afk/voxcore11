@@ -43,8 +43,10 @@ public:
                         float shRangeDb,
                         float sFrequencyHz,
                         float sThresholdDb,
-                        float sRangeDb) noexcept
+                        float sRangeDb,
+                        float dryWetPercent = 100.0f) noexcept
     {
+        dryWet = juce::jlimit (0.0f, 100.0f, dryWetPercent) * 0.01f;
         const bool wasEnabled = isEnabled();
         setEnabled (shouldBeEnabled);
         if (wasEnabled && ! shouldBeEnabled)
@@ -130,9 +132,10 @@ public:
             {
                 const size_t index = static_cast<size_t> (channel);
                 const float input = buffer.getSample (channel, sample);
-                const float output = input
+                const float processed = input
                     - shBandSample[index] * shRemoval
                     - sBandSample[index] * sRemoval;
+                const float output = input + (processed - input) * dryWet;
                 buffer.setSample (channel, sample,
                     std::isfinite (output) ? output : 0.0f);
             }
@@ -248,6 +251,7 @@ private:
     float sFrequency = 7000.0f;
     float sThreshold = -32.0f;
     float sRange = 0.0f;
+    float dryWet = 1.0f;
 
     std::array<BandPassFilter, 2> shFilters {};
     std::array<BandPassFilter, 2> sFilters {};
