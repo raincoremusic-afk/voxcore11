@@ -408,6 +408,11 @@ void VOX_COREAudioProcessor::processBlock (
     const int numSamples = buffer.getNumSamples();
     const int inputChannels = juce::jmin (getTotalNumInputChannels(), buffer.getNumChannels());
     const int outputChannels = getTotalNumOutputChannels();
+    float blockPeak = 0.0f;
+    for (int channel = 0; channel < inputChannels; ++channel)
+        blockPeak = juce::jmax (blockPeak, buffer.getMagnitude (channel, 0, numSamples));
+    const float previousEnvelope = inputEnvelope.load (std::memory_order_relaxed);
+    inputEnvelope.store (juce::jmax (blockPeak, previousEnvelope * 0.86f), std::memory_order_relaxed);
 
     for (int channel = inputChannels; channel < outputChannels; ++channel)
         buffer.clear (channel, 0, numSamples);
