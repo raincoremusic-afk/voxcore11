@@ -2455,9 +2455,12 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff59e6e2).withAlpha (coreIsOn ? 0.78f : 0.24f));
     g.fillRoundedRectangle (77.0f, 121.0f, 68.0f, 1.4f, 0.7f);
     g.setColour (juce::Colour (0xffa4cbd0).withAlpha (0.16f));
-    g.drawArc (46.0f, 115.0f, 130.0f, 130.0f,
-               juce::MathConstants<float>::pi * 0.78f,
-               juce::MathConstants<float>::pi * 2.22f, true, juce::PathStrokeType (0.8f));
+    juce::Path coreGuideArc;
+    coreGuideArc.addArc (46.0f, 115.0f, 130.0f, 130.0f,
+                         juce::MathConstants<float>::pi * 0.78f,
+                         juce::MathConstants<float>::pi * 2.22f,
+                         true);
+    g.strokePath (coreGuideArc, juce::PathStrokeType (0.8f));
     g.setColour (juce::Colour (0xff59e6e2).withAlpha (coreIsOn ? 0.20f : 0.06f));
     g.drawLine (31.0f, 266.0f, 191.0f, 266.0f, 0.7f);
 
