@@ -116,7 +116,7 @@ public:
 
 private:
     double sampleRate = 44100.0;
-    float mix = 0.0f;
+    float mix = 1.0f;
     int channels = 0;
     float chorusBase = 926.1f;
     float chorusDepth = 264.6f;
