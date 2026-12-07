@@ -267,6 +267,7 @@ namespace
     {
         const float cx = area.getCentreX(), top = area.getY() + 13.0f, h = 70.0f;
         const float glow = glowColour.getFloatAlpha();
+        const float glow = glowColour.getFloatAlpha();
         g.setColour (glowColour.withAlpha (glow * (selected ? 0.12f : 0.035f)));
         g.fillEllipse (cx - 46.0f, top - 4.0f, 92.0f, 84.0f);
         juce::Path envelope;
@@ -299,6 +300,7 @@ namespace
     {
         const float cx = area.getCentreX(), cy = area.getY() + 48.0f;
         const float glow = glowColour.getFloatAlpha();
+        const float glow = glowColour.getFloatAlpha();
         const juce::Rectangle<float> body (cx - 68.0f, cy - 34.0f, 136.0f, 68.0f);
         g.setColour (glowColour.withAlpha (glow * (selected ? 0.10f : 0.03f)));
         g.fillEllipse (cx - 78.0f, cy - 42.0f, 156.0f, 84.0f);
@@ -316,12 +318,12 @@ namespace
             const float reelX = cx + side;
             g.setColour (juce::Colour (0xff243b49));
             g.fillEllipse (reelX - 11.0f, cy - 13.0f, 22.0f, 22.0f);
-            g.setColour (glowColour.withAlpha (selected ? 0.95f : 0.52f));
+            g.setColour (glowColour.withAlpha (glow * (selected ? 0.95f : 0.52f)));
             g.drawEllipse (reelX - 11.0f, cy - 13.0f, 22.0f, 22.0f, 1.2f);
             g.setColour (juce::Colour (0xff030a11));
             g.fillEllipse (reelX - 4.0f, cy - 6.0f, 8.0f, 8.0f);
         }
-        g.setColour (glowColour.withAlpha (0.82f));
+        g.setColour (glowColour.withAlpha (glow * 0.82f));
         g.drawLine (cx - 38.0f, cy + 25.0f, cx + 38.0f, cy + 25.0f, 1.2f);
         g.drawLine (cx - 18.0f, cy + 34.0f, cx - 18.0f, cy + 39.0f, 1.0f);
         g.drawLine (cx + 18.0f, cy + 34.0f, cx + 18.0f, cy + 39.0f, 1.0f);
@@ -1094,6 +1096,68 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
 
     const juce::Rectangle<float> body (centre.x - radius, centre.y - radius,
                                        radius * 2.0f, radius * 2.0f);
+    if (isCore)
+    {
+        const float pulse = 0.5f + 0.5f * corePulse;
+        const float activity = juce::jlimit (0.0f, 1.0f, coreAudio);
+        const float energy = position * (0.72f + 0.20f * pulse + 0.22f * activity);
+        const auto heat = coreHeatColour (position);
+        const float sr = radius * 0.84f;
+        juce::Path mineral;
+        constexpr int facets = 13;
+        for (int i = 0; i < facets; ++i)
+        {
+            const float a = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::twoPi * i / facets;
+            const float wobble = 0.91f + 0.055f * std::sin (a * 3.0f + 0.4f) + 0.035f * std::cos (a * 5.0f - 0.8f);
+            const juce::Point<float> pt (centre.x + std::cos (a) * sr * wobble, centre.y + std::sin (a) * sr * wobble);
+            if (i == 0) mineral.startNewSubPath (pt); else mineral.lineTo (pt);
+        }
+        mineral.closeSubPath();
+        g.setColour (juce::Colour (0xff000207).withAlpha (0.98f));
+        g.fillPath (mineral, juce::AffineTransform::translation (0.0f, 5.0f));
+        g.setColour (juce::Colour (0xff02070d).withAlpha (0.90f));
+        g.strokePath (mineral, juce::PathStrokeType (7.0f));
+        juce::ColourGradient stoneGradient (juce::Colour (0xff52616a), centre.x - sr * 0.72f, centre.y - sr,
+                                            juce::Colour (0xff08131b), centre.x + sr * 0.55f, centre.y + sr, false);
+        g.setGradientFill (stoneGradient); g.fillPath (mineral);
+        g.setColour (juce::Colour (0xffb5c5ca).withAlpha (0.18f)); g.strokePath (mineral, juce::PathStrokeType (1.1f));
+        juce::Path facet;
+        facet.startNewSubPath (centre.x - sr * 0.58f, centre.y - sr * 0.10f);
+        facet.lineTo (centre.x - sr * 0.05f, centre.y - sr * 0.83f);
+        facet.lineTo (centre.x + sr * 0.63f, centre.y - sr * 0.24f);
+        facet.lineTo (centre.x + sr * 0.20f, centre.y + sr * 0.08f); facet.closeSubPath();
+        g.setColour (juce::Colour (0xff9aadb4).withAlpha (0.12f)); g.fillPath (facet);
+        juce::Path fissure;
+        fissure.startNewSubPath (centre.x - sr * 0.42f, centre.y - sr * 0.40f);
+        fissure.lineTo (centre.x - sr * 0.10f, centre.y - sr * 0.12f);
+        fissure.lineTo (centre.x - sr * 0.20f, centre.y + sr * 0.18f);
+        fissure.lineTo (centre.x + sr * 0.08f, centre.y + sr * 0.43f);
+        fissure.lineTo (centre.x + sr * 0.34f, centre.y + sr * 0.12f);
+        g.setColour (juce::Colour (0xff23f5e5).withAlpha (0.12f + 0.34f * energy * pulse));
+        g.strokePath (fissure, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (juce::Colour (0xffa8fff5).withAlpha (0.30f + 0.65f * energy));
+        g.strokePath (fissure, juce::PathStrokeType (1.15f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        if (position > 0.001f)
+        {
+            juce::ColourGradient aura (heat.withAlpha (0.025f + 0.13f * energy * pulse), centre.x, centre.y,
+                                       heat.withAlpha (0.0f), centre.x, centre.y + radius * 2.0f, true);
+            g.setGradientFill (aura); g.fillEllipse (body.expanded (radius * 0.45f));
+            drawKnobArc (g, centre, radius + 7.0f, rotaryStartAngle,
+                         rotaryStartAngle + position * (rotaryEndAngle - rotaryStartAngle),
+                         heat.withAlpha (0.55f + 0.38f * pulse), 2.7f + activity);
+        }
+        g.setColour (juce::Colour (0xff02070c).withAlpha (0.88f));
+        g.fillEllipse (centre.x - radius * 0.29f, centre.y - radius * 0.29f, radius * 0.58f, radius * 0.58f);
+        g.setColour (juce::Colour (0xff8da7ae).withAlpha (0.28f));
+        g.drawEllipse (centre.x - radius * 0.29f, centre.y - radius * 0.29f, radius * 0.58f, radius * 0.58f, 1.0f);
+        const juce::Point<float> pe (centre.x + std::cos (angle) * radius * 0.64f, centre.y + std::sin (angle) * radius * 0.64f);
+        juce::Path pointer; pointer.startNewSubPath (centre); pointer.lineTo (pe);
+        g.setColour (juce::Colour (0xffc7fff8).withAlpha (0.12f)); g.strokePath (pointer, juce::PathStrokeType (5.0f));
+        g.setColour (juce::Colour (0xffe6fffb).withAlpha (0.94f)); g.strokePath (pointer, juce::PathStrokeType (1.5f));
+        g.setColour (juce::Colour (0xffd5f7f4)); g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+        g.drawText ("CORE", body.toNearestInt().withTrimmedTop (static_cast<int> (radius * 0.83f)), juce::Justification::centred);
+        return;
+    }
     if (isCore && position > 0.001f)
     {
         const auto heat = coreHeatColour (position);
@@ -2052,7 +2116,13 @@ void VOX_COREAudioProcessorEditor::timerCallback()
         "analogEqEnabled", "saturationEnabled", "transientEnabled"
     };
 
-    bool needsRepaint = false;
+    animationPhase += 0.035f;
+    if (animationPhase >= juce::MathConstants<float>::twoPi) animationPhase -= juce::MathConstants<float>::twoPi;
+    const float inputLevel = audioProcessor.getInputEnvelope();
+    smoothedAudioEnvelope += (inputLevel - smoothedAudioEnvelope) * (inputLevel > smoothedAudioEnvelope ? 0.32f : 0.08f);
+    knobLookAndFeel.setCoreAnimation (0.5f + 0.5f * std::sin (animationPhase),
+                                      juce::jlimit (0.0f, 1.0f, smoothedAudioEnvelope * 5.0f));
+    bool needsRepaint = true;
     auto& state = audioProcessor.getParameters();
     for (size_t i = 0; i < moduleVisualFade.size(); ++i)
     {
@@ -2357,8 +2427,10 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
         const juce::Rectangle<float> tapeTile (580.0f, 340.0f, 190.0f, 118.0f);
         drawControlDeck (g, tubeTile, saturationAccent, 8.0f);
         drawControlDeck (g, tapeTile, lowCutAccent, 8.0f);
-        drawTubeIllustration (g, tubeTile, saturationAccent, tubeModeButton.getToggleState());
-        drawCassetteIllustration (g, tapeTile, lowCutAccent, tapeModeButton.getToggleState());
+        const float breath = 0.62f + 0.38f * (0.5f + 0.5f * std::sin (animationPhase - 0.7f));
+        const float signalFlicker = 0.12f * juce::jlimit (0.0f, 1.0f, smoothedAudioEnvelope * 5.0f);
+        drawTubeIllustration (g, tubeTile, saturationAccent.withAlpha (breath + signalFlicker), tubeModeButton.getToggleState());
+        drawCassetteIllustration (g, tapeTile, lowCutAccent.withAlpha (breath * 0.82f + signalFlicker), tapeModeButton.getToggleState());
         g.setColour (tubeModeButton.getToggleState() ? accent : textSoft);
         g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
         g.drawText ("TUBE", tubeTile.toNearestInt().withTrimmedTop (94), juce::Justification::centred);
