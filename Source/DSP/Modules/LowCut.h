@@ -1,7 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "DSP/Core/DSPModule.h"
+#include "../Core/DSPModule.h"
 
 #include <array>
 #include <cmath>
