@@ -72,8 +72,8 @@ public:
         if (! isEnabled() || preparedChannels <= 0 || buffer.getNumSamples() <= 0)
             return;
 
-        // Coefficients are refreshed once per audio block.  All state remains
-        // local to the audio thread and the filter banks are fixed-size.
+        // Cached coefficients are rebuilt only when a parameter changes.
+        // Sample processing uses fixed-size state and performs no allocations.
         const int channels = juce::jmin (preparedChannels, buffer.getNumChannels());
         const int samples = buffer.getNumSamples();
 
