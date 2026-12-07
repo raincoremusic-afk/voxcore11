@@ -1089,6 +1089,32 @@ void CompressorMeter::paint (juce::Graphics& g)
 
 
 // ============================================================
+// SUBTLE NEON TYPOGRAPHY
+// ============================================================
+
+void VOX_COREAudioProcessorEditor::GlowLabelLookAndFeel::drawLabel (
+    juce::Graphics& g, juce::Label& label)
+{
+    auto textArea = label.getBorderSize().subtractedFrom (label.getLocalBounds());
+    const auto base = label.findColour (juce::Label::textColourId);
+    const auto glow = juce::Colour (0xff62dce0).withAlpha (0.18f);
+
+    if (label.isEnabled())
+    {
+        g.setFont (label.getFont());
+        g.setColour (glow);
+        for (const auto offset : { juce::Point<int> (-1, 0), juce::Point<int> (1, 0),
+                                   juce::Point<int> (0, -1), juce::Point<int> (0, 1) })
+            g.drawFittedText (label.getText(), textArea.translated (offset.x, offset.y),
+                              label.getJustificationType(), 1);
+    }
+
+    g.setFont (label.getFont());
+    g.setColour (label.isEnabled() ? base : base.withAlpha (0.45f));
+    g.drawFittedText (label.getText(), textArea, label.getJustificationType(), 1);
+}
+
+// ============================================================
 // TACTILE MACHINED ROTARY CONTROL
 // ============================================================
 
@@ -1594,7 +1620,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
 
     brandLabel.setText ("VOX CORE", juce::dontSendNotification);
     brandLabel.setFont (juce::FontOptions (26.0f, juce::Font::bold));
-    brandLabel.setColour (juce::Label::textColourId, textMain);
+    brandLabel.setColour (juce::Label::textColourId, juce::Colour (0xffd5f6f5));
+    brandLabel.setLookAndFeel (&glowLabelLookAndFeel);
     addAndMakeVisible (brandLabel);
 
     // Legacy navigation controls are retained internally but hidden in the one-screen layout.
@@ -1628,6 +1655,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
         label.setFont (juce::FontOptions (11.5f, juce::Font::bold));
         label.setColour (juce::Label::textColourId, juce::Colour (0xffb7dce0));
         label.setJustificationType (juce::Justification::centred);
+        label.setLookAndFeel (&glowLabelLookAndFeel);
         addAndMakeVisible (label);
     };
 
@@ -1691,8 +1719,9 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     auto setupFetLabel = [this] (juce::Label& label)
     {
         label.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-        label.setColour (juce::Label::textColourId, textOnDeck);
+        label.setColour (juce::Label::textColourId, juce::Colour (0xffb7dce0));
         label.setJustificationType (juce::Justification::centred);
+        label.setLookAndFeel (&glowLabelLookAndFeel);
         addAndMakeVisible (label);
     };
 
