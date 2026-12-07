@@ -2433,9 +2433,9 @@ void VOX_COREAudioProcessorEditor::resized()
     coreMixSlider.setBounds (22, 76, 112, 116);
     mouthClickLabel.setBounds (164, 82, 88, 14);
     mouthBreathLabel.setBounds (260, 82, 88, 14);
-    mouthClickSlider.setBounds (158, 96, 100, 92);
-    mouthBreathSlider.setBounds (254, 96, 100, 92);
-    mouthLearnButton.setBounds (205, 184, 100, 16);
+    mouthClickSlider.setBounds (158, 98, 100, 78);
+    mouthBreathSlider.setBounds (254, 98, 100, 78);
+    mouthLearnButton.setBounds (205, 180, 100, 18);
     spectrumDisplay.setBounds (374, 64, 724, 130);
 
     // Seven equal navigation keys with consistent spacing.
