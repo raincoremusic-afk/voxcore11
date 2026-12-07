@@ -1671,13 +1671,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (equalizerEnableButton);
     addAndMakeVisible (saturationEnableButton);
     addAndMakeVisible (transientEnableButton);
-    coreMixLabel.setText ("CORE MIX", juce::dontSendNotification);
-    setupFetLabel (coreMixLabel);
-    configureKnob (coreMixSlider, 0.0, 1.0, 0.01, "%", 0, 0.0);
-    coreMixSlider.setName ("CORE MIX");
-    coreMixSlider.setColour (juce::Slider::rotarySliderFillColourId, juce::Colour (0xff62dce0));
-    coreMixSlider.setTooltip ("CORE MIX: blends chorus, short room and harmonics. Zero is fully dry.");
-    addAndMakeVisible (coreMixLabel);
+    coreEnableButton.setTooltip ("CORE: fixed chorus, short room and harmonic enhancement.");
+    addAndMakeVisible (coreEnableButton);
     addAndMakeVisible (transientLowAttackLabel);
     addAndMakeVisible (transientLowSustainLabel);
     addAndMakeVisible (transientHighAttackLabel);
@@ -1867,8 +1862,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
 
     transientEnableAttachment = std::make_unique<ButtonAttachment> (
         parameters, "transientEnabled", transientEnableButton);
-    coreMixAttachment = std::make_unique<SliderAttachment> (
-        parameters, "coreMix", coreMixSlider);
+    coreEnableAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "coreEnabled", coreEnableButton);
 
     tubeModeAttachment = std::make_unique<ButtonAttachment> (
         parameters, "saturationTube", tubeModeButton);
@@ -1950,14 +1945,13 @@ VOX_COREAudioProcessorEditor::~VOX_COREAudioProcessorEditor()
     transientHighAttackSlider.setLookAndFeel (nullptr);
     transientHighSustainSlider.setLookAndFeel (nullptr);
     transientCrossoverSlider.setLookAndFeel (nullptr);
-    coreMixSlider.setLookAndFeel (nullptr);
 }
 
 void VOX_COREAudioProcessorEditor::timerCallback()
 {
     static constexpr const char* parameterIDs[] = {
         "resonanceEnabled", "deEsserEnabled", "fetEnabled",
-        "analogEqEnabled", "saturationEnabled", "transientEnabled", "coreMix"
+        "analogEqEnabled", "saturationEnabled", "transientEnabled", "coreEnabled"
     };
 
     bool needsRepaint = false;
@@ -1966,8 +1960,7 @@ void VOX_COREAudioProcessorEditor::timerCallback()
     {
         const auto* raw = state.getRawParameterValue (parameterIDs[i]);
         const float rawValue = raw != nullptr ? raw->load (std::memory_order_relaxed) : 1.0f;
-        const float target = (i == 6) ? juce::jlimit (0.0f, 1.0f, rawValue)
-                                      : (rawValue > 0.5f ? 1.0f : 0.0f);
+        const float target = rawValue > 0.5f ? 1.0f : 0.0f;
         auto& current = moduleVisualFade[i];
         const float next = current + (target - current) * 0.22f;
         if (std::abs (target - next) > 0.001f)
@@ -1985,6 +1978,7 @@ void VOX_COREAudioProcessorEditor::timerCallback()
     equalizerEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[3]);
     saturationEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[4]);
     transientEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[5]);
+    coreEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[6]);
 
     if (needsRepaint)
         repaint();
@@ -2217,23 +2211,10 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     title (484.0f, 260.0f, "FET COMPRESSOR", 2);
     title (752.0f, 240.0f, "ANALOG EQ", 3);
     title (1000.0f, 216.0f, "SATURATION", 4);
-    title (1224.0f, 260.0f, "TRANSIENT SHAPER", 5);
-
-    // Dedicated CORE instrument in the upper-left corner, visually separated from the chain.
-    drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
-                           juce::Colour (0xff18333b), juce::Colour (0xff050b12), 15.0f, false);
-    drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff62dce0), 12.0f);
-    g.setColour (juce::Colour (0xffa7dce0).withAlpha (0.16f));
-    g.drawLine (35.0f, 251.0f, 187.0f, 251.0f, 0.8f);
-    g.setColour (textDeckSoft.withAlpha (0.96f));
-    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.drawText ("THERMAL BLEND", 34, 256, 154, 15, juce::Justification::centred);
-    g.setColour (juce::Colour (0xff62dce0).withAlpha (0.72f));
-    g.fillEllipse (91.0f, 275.0f, 5.0f, 5.0f);
-    g.setColour (textMuted.withAlpha (0.92f));
+    title (1224.0f, 224.0f, "TRANSIENT SHAPER", 5);
+    g.setColour (juce::Colour (0xff62dce0).withAlpha (0.92f));
     g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
-    g.drawText ("CHORUS  /  ROOM  /  HARMONICS", 25, 281, 172, 10,
-                juce::Justification::centred);
+    g.drawText ("CORE", 1438, 325, 40, 12, juce::Justification::centred);
 
     // Suppressor: enabled band selectors and clear LOW / MID / HIGH / SENS controls.
     for (int i = 0; i < 3; ++i)
@@ -2322,7 +2303,7 @@ void VOX_COREAudioProcessorEditor::resized()
         tab->setBounds (0, 0, 0, 0);
 
     // One analyzer reader feeds a unified full-range display with all module overlays.
-    spectrumDisplay.setBounds (220, 74, 1264, 218);
+    spectrumDisplay.setBounds (28, 74, 1444, 218);
 
     // Power switches align in the module title bars.
     suppressorEnableButton.setBounds (184, 296, 36, 27);
@@ -2330,9 +2311,8 @@ void VOX_COREAudioProcessorEditor::resized()
     compressorEnableButton.setBounds (702, 296, 36, 27);
     equalizerEnableButton.setBounds (946, 296, 36, 27);
     saturationEnableButton.setBounds (1164, 296, 36, 27);
-    transientEnableButton.setBounds (1440, 296, 36, 27);
-    coreMixSlider.setBounds (36, 92, 150, 150);
-    coreMixLabel.setBounds (0, 0, 0, 0);
+    transientEnableButton.setBounds (1398, 296, 36, 27);
+    coreEnableButton.setBounds (1440, 296, 36, 27);
 
     // Suppressor band toggles and four balanced controls.
     lowBandButton.setBounds (32, 351, 52, 23);

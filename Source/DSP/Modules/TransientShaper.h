@@ -26,6 +26,7 @@ public:
         preparedChannels = juce::jlimit (1, 2, numChannels);
         channelStates.assign (static_cast<size_t> (preparedChannels), ChannelState {});
         updateEnvelopeCoefficients();
+        updateCrossoverCoefficient();
         reset();
     }
 
@@ -43,16 +44,17 @@ public:
                         float newHighSustain) noexcept
     {
         setEnabled (shouldBeEnabled);
-        crossoverHz = juce::jlimit (80.0f, 1600.0f, newCrossoverHz);
+        const float boundedCrossover = juce::jlimit (80.0f, 1600.0f, newCrossoverHz);
+        if (boundedCrossover != crossoverHz)
+        {
+            crossoverHz = boundedCrossover;
+            updateCrossoverCoefficient();
+        }
+
         lowAttack = juce::jlimit (-100.0f, 100.0f, newLowAttack) * 0.01f;
         lowSustain = juce::jlimit (-100.0f, 100.0f, newLowSustain) * 0.01f;
         highAttack = juce::jlimit (-100.0f, 100.0f, newHighAttack) * 0.01f;
         highSustain = juce::jlimit (-100.0f, 100.0f, newHighSustain) * 0.01f;
-
-        const float safeFrequency = juce::jlimit (80.0f, static_cast<float> (sampleRate * 0.40),
-                                                   crossoverHz);
-        crossoverCoefficient = 1.0f - std::exp (
-            -juce::MathConstants<float>::twoPi * safeFrequency / static_cast<float> (sampleRate));
     }
 
     void process (juce::AudioBuffer<float>& buffer) override
@@ -101,6 +103,14 @@ private:
         float highFast = 0.0f;
         float highSlow = 0.0f;
     };
+
+    void updateCrossoverCoefficient() noexcept
+    {
+        const float safeFrequency = juce::jlimit (80.0f, static_cast<float> (sampleRate * 0.40),
+                                                   crossoverHz);
+        crossoverCoefficient = 1.0f - std::exp (
+            -juce::MathConstants<float>::twoPi * safeFrequency / static_cast<float> (sampleRate));
+    }
 
     void updateEnvelopeCoefficients() noexcept
     {

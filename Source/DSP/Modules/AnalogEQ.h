@@ -23,6 +23,7 @@ public:
         juce::ignoreUnused (maximumBlockSize);
         sampleRate = juce::jmax (1000.0, newSampleRate);
         preparedChannels = juce::jlimit (1, 2, numChannels);
+        updateCoefficients();
         reset();
     }
 
@@ -39,13 +40,31 @@ public:
                         float newHighFrequency, float newHighGain) noexcept
     {
         setEnabled (shouldBeEnabled);
-        lowFrequency = newLowFrequency;
-        lowGain = newLowGain;
-        midFrequency = newMidFrequency;
-        midGain = newMidGain;
-        midQ = newMidQ;
-        highFrequency = newHighFrequency;
-        highGain = newHighGain;
+
+        const float safeLowFrequency = juce::jlimit (35.0f, 350.0f, newLowFrequency);
+        const float safeLowGain = juce::jlimit (-12.0f, 12.0f, newLowGain);
+        const float safeMidFrequency = juce::jlimit (200.0f, 8000.0f, newMidFrequency);
+        const float safeMidGain = juce::jlimit (-12.0f, 12.0f, newMidGain);
+        const float safeMidQ = juce::jlimit (0.4f, 4.0f, newMidQ);
+        const float safeHighFrequency = juce::jlimit (2000.0f, 18000.0f, newHighFrequency);
+        const float safeHighGain = juce::jlimit (-12.0f, 12.0f, newHighGain);
+
+        const bool changed = safeLowFrequency != lowFrequency || safeLowGain != lowGain
+                          || safeMidFrequency != midFrequency || safeMidGain != midGain
+                          || safeMidQ != midQ || safeHighFrequency != highFrequency
+                          || safeHighGain != highGain;
+
+        if (changed)
+        {
+            lowFrequency = safeLowFrequency;
+            lowGain = safeLowGain;
+            midFrequency = safeMidFrequency;
+            midGain = safeMidGain;
+            midQ = safeMidQ;
+            highFrequency = safeHighFrequency;
+            highGain = safeHighGain;
+            updateCoefficients();
+        }
     }
 
     void process (juce::AudioBuffer<float>& buffer) override
@@ -53,12 +72,8 @@ public:
         if (! isEnabled() || preparedChannels <= 0 || buffer.getNumSamples() <= 0)
             return;
 
-        // Coefficients are refreshed once per audio block.  All state remains
-        // local to the audio thread and the filter banks are fixed-size.
-        const auto low = makeLowShelf (sampleRate, lowFrequency, lowGain);
-        const auto mid = makePeak (sampleRate, midFrequency, midGain, midQ);
-        const auto high = makeHighShelf (sampleRate, highFrequency, highGain);
-
+        // Cached coefficients are rebuilt only when a parameter changes.
+        // Sample processing uses fixed-size state and performs no allocations.
         const int channels = juce::jmin (preparedChannels, buffer.getNumChannels());
         const int samples = buffer.getNumSamples();
 
@@ -72,9 +87,9 @@ public:
             for (int sample = 0; sample < samples; ++sample)
             {
                 float value = data[sample];
-                value = processSample (value, low, lowChannelState);
-                value = processSample (value, mid, midChannelState);
-                value = processSample (value, high, highChannelState);
+                value = processSample (value, lowCoefficients, lowChannelState);
+                value = processSample (value, midCoefficients, midChannelState);
+                value = processSample (value, highCoefficients, highChannelState);
                 data[sample] = value;
             }
         }
@@ -104,6 +119,13 @@ private:
         state.z1 = coefficients.b1 * input - coefficients.a1 * output + state.z2;
         state.z2 = coefficients.b2 * input - coefficients.a2 * output;
         return std::isfinite (output) ? output : 0.0f;
+    }
+
+    void updateCoefficients() noexcept
+    {
+        lowCoefficients = makeLowShelf (sampleRate, lowFrequency, lowGain);
+        midCoefficients = makePeak (sampleRate, midFrequency, midGain, midQ);
+        highCoefficients = makeHighShelf (sampleRate, highFrequency, highGain);
     }
 
     static double getSafeFrequency (double rate, float frequency) noexcept
@@ -239,6 +261,8 @@ private:
     float midQ = 1.0f;
     float highFrequency = 8000.0f;
     float highGain = 0.0f;
+
+    Coefficients lowCoefficients {}, midCoefficients {}, highCoefficients {};
 
     std::array<State, 2> lowState {};
     std::array<State, 2> midState {};
