@@ -18,8 +18,13 @@ VOX_COREAudioProcessor::VOX_COREAudioProcessor()
 #endif
       parameters (*this, nullptr, "VOX_CORE_PARAMETERS", createParameterLayout())
 {
-    // Low Cut is first in the vocal chain: remove subsonic rumble and handling noise
-    // before resonance detection, de-essing and compression. It defaults to bypassed.
+    // Mouth cleanup is the first stage: transient lip clicks and breath noise are
+    // reduced before corrective EQ, de-essing and compression.
+    auto mouthModule = std::make_unique<MouthCleanup>();
+    mouthCleanup = mouthModule.get();
+    dspChain.addModule (std::move (mouthModule));
+
+    // Low Cut follows mouth cleanup and removes subsonic rumble.
     auto lowCutModule = std::make_unique<LowCut>();
     lowCut = lowCutModule.get();
     dspChain.addModule (std::move (lowCutModule));
@@ -58,6 +63,9 @@ VOX_COREAudioProcessor::VOX_COREAudioProcessor()
     auto coreModule = std::make_unique<CoreEffect>();
     coreEffect = coreModule.get();
     dspChain.addModule (std::move (coreModule));
+
+    mouthClickAmountParameter = parameters.getRawParameterValue ("mouthClickAmount");
+    mouthBreathAmountParameter = parameters.getRawParameterValue ("mouthBreathAmount");
 
     lowCutEnabledParameter = parameters.getRawParameterValue ("lowCutEnabled");
     lowCutFrequencyParameter = parameters.getRawParameterValue ("lowCutFrequency");
@@ -126,6 +134,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout
 VOX_COREAudioProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
+
+    // Mouth cleanup controls default to zero so existing sessions retain their sound.
+    layout.add (std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "mouthClickAmount", 1 }, "Mouth De-Click",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f));
+    layout.add (std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "mouthBreathAmount", 1 }, "De-Breathe",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f));
 
     // Vocal Low Cut: an intentionally conservative starting point. The module
     // is bypassed by default; 80 Hz / 12 dB per octave is ready when engaged.
@@ -417,6 +433,15 @@ void VOX_COREAudioProcessor::processBlock (
             if (analyzerDelayWritePosition >= static_cast<int> (analyzerInputDelay.size()))
                 analyzerDelayWritePosition = 0;
         }
+    }
+
+    if (mouthCleanup != nullptr)
+    {
+        const float clickAmount = mouthClickAmountParameter != nullptr
+            ? mouthClickAmountParameter->load (std::memory_order_relaxed) : 0.0f;
+        const float breathAmount = mouthBreathAmountParameter != nullptr
+            ? mouthBreathAmountParameter->load (std::memory_order_relaxed) : 0.0f;
+        mouthCleanup->setAmounts (clickAmount, breathAmount);
     }
 
     if (lowCut != nullptr)
