@@ -125,7 +125,7 @@ VOX_COREAudioProcessor::VOX_COREAudioProcessor()
     transientLowSustainParameter = parameters.getRawParameterValue ("transientLowSustain");
     transientHighAttackParameter = parameters.getRawParameterValue ("transientHighAttack");
     transientHighSustainParameter = parameters.getRawParameterValue ("transientHighSustain");
-    coreEnabledParameter = parameters.getRawParameterValue ("coreEnabled");
+    coreMixParameter = parameters.getRawParameterValue ("coreEnabled");
 }
 
 VOX_COREAudioProcessor::~VOX_COREAudioProcessor() = default;
@@ -306,9 +306,11 @@ VOX_COREAudioProcessor::createParameterLayout()
         juce::ParameterID { "transientHighSustain", 1 }, "Transient High Sustain",
         juce::NormalisableRange<float> (-100.0f, 100.0f, 0.1f), 0.0f));
 
-    // One-switch final polish: chorus, short room and subtle harmonics.
-    layout.add (std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID { "coreEnabled", 1 }, "CORE Enabled", false));
+    // CORE is continuous 0–100 intensity. Keeping the parameter ID means old saved
+    // ON states (normalised value 1.0) restore as full intensity in this float range.
+    layout.add (std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "coreEnabled", 1 }, "CORE",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f));
 
     return layout;
 }
@@ -610,8 +612,12 @@ void VOX_COREAudioProcessor::processBlock (
     }
 
     if (coreEffect != nullptr)
-        coreEffect->setEnabled (coreEnabledParameter != nullptr
-            && coreEnabledParameter->load (std::memory_order_relaxed) > 0.5f);
+    {
+        const float coreAmount = coreMixParameter != nullptr
+            ? coreMixParameter->load (std::memory_order_relaxed) : 0.0f;
+        coreEffect->setEnabled (true);
+        coreEffect->setMix (coreAmount * 0.01f);
+    }
 
     // Duplicate the mono vocal signal to both output channels before stereo DSP.
     // This prevents a silent right channel and gives stereo modules two channels
