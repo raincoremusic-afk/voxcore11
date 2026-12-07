@@ -152,7 +152,15 @@ private:
     {
     public:
         PowerButton();
+        void setAsCoreKnob (bool shouldUseCoreStyle = true) noexcept
+        {
+            coreKnobStyle = shouldUseCoreStyle;
+            repaint();
+        }
         void paintButton (juce::Graphics& g, bool highlighted, bool pressed) override;
+
+    private:
+        bool coreKnobStyle = false;
     };
 
     class BandButton final : public juce::ToggleButton
