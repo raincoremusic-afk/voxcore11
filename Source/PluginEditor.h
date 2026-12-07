@@ -223,8 +223,7 @@ private:
     PowerButton equalizerEnableButton;
     PowerButton saturationEnableButton;
     PowerButton transientEnableButton;
-    juce::Slider coreMixSlider;
-    juce::Label coreMixLabel;
+    PowerButton coreEnableButton;
     BandButton lowBandButton;
     BandButton midBandButton;
     BandButton highBandButton;
@@ -347,7 +346,7 @@ private:
     std::unique_ptr<SliderAttachment> transientCrossoverAttachment;
 
     std::unique_ptr<ButtonAttachment> transientEnableAttachment;
-    std::unique_ptr<SliderAttachment> coreMixAttachment;
+    std::unique_ptr<ButtonAttachment> coreEnableAttachment;
     std::unique_ptr<ButtonAttachment> saturationEnableAttachment;
     std::unique_ptr<ButtonAttachment> tubeModeAttachment;
     std::unique_ptr<ButtonAttachment> tapeModeAttachment;
