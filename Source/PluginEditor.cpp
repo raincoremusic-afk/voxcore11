@@ -266,7 +266,8 @@ namespace
                                juce::Colour glowColour, bool selected)
     {
         const float cx = area.getCentreX(), top = area.getY() + 13.0f, h = 70.0f;
-        g.setColour (glowColour.withAlpha (selected ? 0.12f : 0.035f));
+        const float glow = glowColour.getFloatAlpha();
+        g.setColour (glowColour.withAlpha (glow * (selected ? 0.12f : 0.035f)));
         g.fillEllipse (cx - 46.0f, top - 4.0f, 92.0f, 84.0f);
         juce::Path envelope;
         envelope.startNewSubPath (cx - 15.0f, top + h);
@@ -277,18 +278,18 @@ namespace
         envelope.closeSubPath();
         g.setColour (juce::Colour (0xff0a1822));
         g.fillPath (envelope);
-        g.setColour (glowColour.withAlpha (selected ? 0.95f : 0.48f));
+        g.setColour (glowColour.withAlpha (glow * (selected ? 0.95f : 0.48f)));
         g.strokePath (envelope, juce::PathStrokeType (selected ? 2.0f : 1.2f));
         g.setColour (juce::Colour (0xff9cb4c2).withAlpha (0.72f));
         g.drawLine (cx - 9.0f, top + 28.0f, cx - 9.0f, top + 57.0f, 1.5f);
         g.drawLine (cx + 9.0f, top + 28.0f, cx + 9.0f, top + 57.0f, 1.5f);
-        g.setColour (glowColour.withAlpha (selected ? 1.0f : 0.58f));
+        g.setColour (glowColour.withAlpha (glow * (selected ? 1.0f : 0.58f)));
         g.drawLine (cx, top + 25.0f, cx - 5.0f, top + 39.0f, 1.8f);
         g.drawLine (cx - 5.0f, top + 39.0f, cx + 5.0f, top + 51.0f, 1.8f);
         g.drawLine (cx + 5.0f, top + 51.0f, cx, top + 62.0f, 1.8f);
         g.setColour (juce::Colour (0xff263c49));
         g.fillRoundedRectangle (cx - 22.0f, top + h - 1.0f, 44.0f, 11.0f, 3.0f);
-        g.setColour (glowColour.withAlpha (0.82f));
+        g.setColour (glowColour.withAlpha (glow * 0.82f));
         g.drawRoundedRectangle (cx - 22.0f, top + h - 1.0f, 44.0f, 11.0f, 3.0f, 1.0f);
     }
 
@@ -297,12 +298,13 @@ namespace
                                    juce::Colour glowColour, bool selected)
     {
         const float cx = area.getCentreX(), cy = area.getY() + 48.0f;
+        const float glow = glowColour.getFloatAlpha();
         const juce::Rectangle<float> body (cx - 68.0f, cy - 34.0f, 136.0f, 68.0f);
-        g.setColour (glowColour.withAlpha (selected ? 0.10f : 0.03f));
+        g.setColour (glowColour.withAlpha (glow * (selected ? 0.10f : 0.03f)));
         g.fillEllipse (cx - 78.0f, cy - 42.0f, 156.0f, 84.0f);
         g.setColour (juce::Colour (0xff101f2a));
         g.fillRoundedRectangle (body, 7.0f);
-        g.setColour (glowColour.withAlpha (selected ? 0.92f : 0.48f));
+        g.setColour (glowColour.withAlpha (glow * (selected ? 0.92f : 0.48f)));
         g.drawRoundedRectangle (body, 7.0f, selected ? 1.8f : 1.1f);
         const juce::Rectangle<float> window (cx - 51.0f, cy - 23.0f, 102.0f, 40.0f);
         g.setColour (juce::Colour (0xff030a11));
