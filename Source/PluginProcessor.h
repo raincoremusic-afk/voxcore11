@@ -159,6 +159,7 @@ private:
     std::atomic<float>* transientLowSustainParameter = nullptr;
     std::atomic<float>* transientHighAttackParameter = nullptr;
     std::atomic<float>* transientHighSustainParameter = nullptr;
+    std::atomic<float>* coreEnabledParameter = nullptr;
     std::atomic<float>* coreMixParameter = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VOX_COREAudioProcessor)
