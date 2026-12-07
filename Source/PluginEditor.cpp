@@ -267,7 +267,7 @@ namespace
     {
         const float cx = area.getCentreX(), top = area.getY() + 13.0f, h = 70.0f;
         const float glow = glowColour.getFloatAlpha();
-        const float glow = glowColour.getFloatAlpha();
+
         g.setColour (glowColour.withAlpha (glow * (selected ? 0.12f : 0.035f)));
         g.fillEllipse (cx - 46.0f, top - 4.0f, 92.0f, 84.0f);
         juce::Path envelope;
@@ -300,7 +300,7 @@ namespace
     {
         const float cx = area.getCentreX(), cy = area.getY() + 48.0f;
         const float glow = glowColour.getFloatAlpha();
-        const float glow = glowColour.getFloatAlpha();
+
         const juce::Rectangle<float> body (cx - 68.0f, cy - 34.0f, 136.0f, 68.0f);
         g.setColour (glowColour.withAlpha (glow * (selected ? 0.10f : 0.03f)));
         g.fillEllipse (cx - 78.0f, cy - 42.0f, 156.0f, 84.0f);
