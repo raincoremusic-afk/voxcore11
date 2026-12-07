@@ -57,6 +57,13 @@ public:
         if (! isEnabled() || channels <= 0 || buffer.getNumSamples() <= 0 || mix <= 0.00001f)
             return;
 
+        const float chorusProgress = smoothProgress (mix, 0.00f, 0.62f);
+        const float roomProgress = smoothProgress (mix, 0.22f, 0.88f);
+        const float harmonicProgress = smoothProgress (mix, 0.58f, 1.00f);
+        const float chorusAmount = 0.20f * chorusProgress;
+        const float roomAmount = 0.07f * roomProgress;
+        const float harmonicAmount = 0.03f * harmonicProgress;
+        const float dryAmount = 1.0f - chorusAmount - roomAmount - harmonicAmount;
         const int activeChannels = juce::jmin (channels, buffer.getNumChannels());
         for (int ch = 0; ch < activeChannels; ++ch)
         {
@@ -95,15 +102,10 @@ public:
                                        + 0.16f * (tap (roomTapC) + tap (roomTapD));
                 room[static_cast<size_t> (rWrite)] = input + roomSample * 0.24f;
 
-                // A restrained soft clipper adds audible density without hard clipping.
+                // Harmonic colour fades in last, after chorus and room have developed.
                 const float harmonic = std::tanh (input * 2.0f);
-
-                // Parallel wet blend: 70% body, 20% modulated chorus, 7% room, 3% harmonics.
-                const float wet = input * 0.70f
-                                + chorusSample * 0.20f
-                                + roomSample * 0.07f
-                                + harmonic * 0.03f;
-                data[i] = input + (wet - input) * mix;
+                data[i] = input * dryAmount + chorusSample * chorusAmount
+                        + roomSample * roomAmount + harmonic * harmonicAmount;
 
                 cWrite = (cWrite + 1) % cSize;
                 rWrite = (rWrite + 1) % rSize;
@@ -115,6 +117,11 @@ public:
     }
 
 private:
+    static float smoothProgress (float value, float start, float end) noexcept
+    {
+        const float t = juce::jlimit (0.0f, 1.0f, (value - start) / juce::jmax (0.0001f, end - start));
+        return t * t * (3.0f - 2.0f * t);
+    }
     double sampleRate = 44100.0;
     float mix = 1.0f;
     int channels = 0;
