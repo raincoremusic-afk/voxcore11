@@ -2419,10 +2419,12 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
                                juce::Colour (0xff17242e), juce::Colour (0xff03070d), 13.0f, false);
         drawControlDeck (g, { card.x + 1.5f, cardY + 1.5f, card.w - 3.0f, 50.0f },
                          card.colour, 11.0f);
-        drawNeonFrame (g, { card.x + 1.0f, cardY + 1.0f, card.w - 2.0f, cardH - 2.0f },
-                       card.colour, 0.30f);
-        g.setColour (card.colour.withAlpha (0.62f * moduleVisualFade[static_cast<size_t> (card.fadeIndex)]));
-        g.fillRoundedRectangle (card.x + 14.0f, cardY + 48.0f, 40.0f, 1.8f, 0.9f);
+        // A quiet machined perimeter replaces the full neon outline.
+        g.setColour (juce::Colour (0xffa8bac2).withAlpha (0.11f));
+        g.drawRoundedRectangle (juce::Rectangle<float> (card.x + 1.0f, cardY + 1.0f,
+                                  card.w - 2.0f, cardH - 2.0f), 13.0f, 0.75f);
+        g.setColour (card.colour.withAlpha (0.22f * moduleVisualFade[static_cast<size_t> (card.fadeIndex)]));
+        g.fillRoundedRectangle (card.x + 14.0f, cardY + 48.0f, 34.0f, 1.2f, 0.6f);
         const float darken = 0.48f * (1.0f - moduleVisualFade[static_cast<size_t> (card.fadeIndex)]);
         if (darken > 0.001f)
         {
