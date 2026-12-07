@@ -74,16 +74,14 @@ namespace
         g.setGradientFill (reflection);
         g.fillRoundedRectangle (area.reduced (2.0f), radius - 1.0f);
 
-        // Fine horizontal grain, clipped to the panel and kept deliberately low contrast.
+        // Fine diagonal machining marks create a new technical surface without visual noise.
         g.saveState();
-        g.reduceClipRegion (area.reduced (10.0f).toNearestInt());
-        for (int lineY = juce::roundToInt (area.getY()) + 5;
-             lineY < juce::roundToInt (area.getBottom()) - 3; lineY += 4)
-        {
-            const float alpha = ((lineY / 4) % 2 == 0) ? 0.025f : 0.012f;
-            g.setColour (juce::Colour (0xffb8c7d0).withAlpha (alpha));
-            g.drawHorizontalLine (lineY, area.getX() + 5.0f, area.getRight() - 5.0f);
-        }
+        g.reduceClipRegion (area.reduced (8.0f).toNearestInt());
+        g.setColour (juce::Colour (0xff9edce8).withAlpha (0.018f));
+        for (int offset = -static_cast<int> (area.getHeight()); offset < static_cast<int> (area.getWidth()); offset += 18)
+            g.drawLine (area.getX() + static_cast<float> (offset), area.getBottom() - 3.0f,
+                        area.getX() + static_cast<float> (offset) + area.getHeight() * 0.30f,
+                        area.getY() + 3.0f, 0.65f);
         g.restoreState();
 
         if (drawScrews)
@@ -233,25 +231,24 @@ namespace
         g.drawEllipse (bezel, 0.9f);
 
         const auto face = bounds.reduced (8.2f);
-        juce::ColourGradient faceGradient (juce::Colour (0xff344550),
-                                           cx - radius * 0.48f, cy - radius * 0.62f,
-                                           juce::Colour (0xff091118),
-                                           cx + radius * 0.45f, cy + radius * 0.68f, false);
+        juce::ColourGradient faceGradient (juce::Colour (0xff203b4b),
+                                           cx - radius * 0.52f, cy - radius * 0.62f,
+                                           juce::Colour (0xff050d16),
+                                           cx + radius * 0.48f, cy + radius * 0.66f, false);
         g.setGradientFill (faceGradient);
         g.fillEllipse (face);
 
-        // A restrained satin reflection adds curvature without a bright stripe.
-        juce::ColourGradient reflection (juce::Colour (0xffd5e0e5).withAlpha (0.13f),
-                                         cx - radius * 0.20f, cy - radius * 0.28f,
-                                         juce::Colour (0xffd5e0e5).withAlpha (0.0f),
-                                         cx - radius * 0.20f, cy + radius * 0.18f, true);
-        g.setGradientFill (reflection);
-        g.fillEllipse (face.reduced (1.0f));
-        g.setColour (juce::Colour (0xffc3d0d6).withAlpha (0.18f));
-        g.drawEllipse (face.reduced (1.0f), 0.75f);
-
-        // Fine inner groove creates a tactile step around the centre cap.
-        g.setColour (juce::Colour (0xff02070b).withAlpha (0.78f));
+        // Crisp inner bevel and a short offset reflection replace the former glossy-metal cap.
+        g.setColour (juce::Colour (0xff8bc4d1).withAlpha (0.20f));
+        g.drawEllipse (face.reduced (1.0f), 0.85f);
+        juce::Path reflection;
+        reflection.addArc (face.getX() + radius * 0.18f, face.getY() + radius * 0.15f,
+                           face.getWidth() - radius * 0.36f, face.getHeight() - radius * 0.36f,
+                           juce::MathConstants<float>::pi * 1.08f,
+                           juce::MathConstants<float>::pi * 1.78f, true);
+        g.setColour (juce::Colour (0xffd7f6ff).withAlpha (0.15f));
+        g.strokePath (reflection, juce::PathStrokeType (1.0f));
+        g.setColour (juce::Colour (0xff02070b).withAlpha (0.82f));
         g.drawEllipse (face.reduced (5.0f), 0.9f);
     }
 
@@ -2232,16 +2229,24 @@ void VOX_COREAudioProcessorEditor::showPage (Page page)
 void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    juce::ColourGradient background (juce::Colour (0xff080d14), 0.0f, 0.0f,
-                                     juce::Colour (0xff020509), bounds.getRight(),
+    juce::ColourGradient background (juce::Colour (0xff0a1a28), 0.0f, 0.0f,
+                                     juce::Colour (0xff02050b), bounds.getRight(),
                                      bounds.getBottom(), false);
     g.setGradientFill (background);
     g.fillAll();
 
-    // Subtle structural grid, intentionally low contrast.
-    g.setColour (juce::Colour (0xff6ba5b2).withAlpha (0.025f));
-    for (int x = 16; x < getWidth(); x += 40)
-        g.drawVerticalLine (x, 58.0f, 688.0f);
+    // Spectral chassis language: restrained diagonal traces and a cold upper light.
+    g.saveState();
+    g.reduceClipRegion (getLocalBounds().reduced (8));
+    g.setColour (juce::Colour (0xff3ad9e4).withAlpha (0.028f));
+    for (int x = -500; x < getWidth() + 500; x += 56)
+        g.drawLine (static_cast<float> (x), 54.0f,
+                    static_cast<float> (x + 240), 690.0f, 0.7f);
+    g.setColour (juce::Colour (0xff4dc9ff).withAlpha (0.08f));
+    g.drawLine (22.0f, 54.0f, 470.0f, 54.0f, 1.0f);
+    g.setColour (juce::Colour (0xff36f0e2).withAlpha (0.10f));
+    g.drawLine (650.0f, 54.0f, 1098.0f, 54.0f, 1.0f);
+    g.restoreState();
 
     drawBrushedMetalPlate (g, { 12.0f, 8.0f, 1096.0f, 40.0f },
                            juce::Colour (0xff192630), juce::Colour (0xff080e14), 8.0f, false);
