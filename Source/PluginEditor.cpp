@@ -1117,15 +1117,13 @@ void VOX_COREAudioProcessorEditor::GlowLabelLookAndFeel::drawLabel (
 {
     auto textArea = label.getBorderSize().subtractedFrom (label.getLocalBounds());
     const auto base = label.findColour (juce::Label::textColourId);
-    const auto glow = juce::Colour (0xff62eaf0).withAlpha (0.28f);
+    const auto glow = juce::Colour (0xff62eaf0).withAlpha (0.065f);
 
     if (label.isEnabled())
     {
         g.setFont (label.getFont());
         g.setColour (glow);
-        for (const auto offset : { juce::Point<int> (-2, 0), juce::Point<int> (2, 0),
-                                   juce::Point<int> (0, -2), juce::Point<int> (0, 2),
-                                   juce::Point<int> (-1, -1), juce::Point<int> (1, 1) })
+        for (const auto offset : { juce::Point<int> (-1, 0), juce::Point<int> (1, 0) })
             g.drawFittedText (label.getText(), textArea.translated (offset.x, offset.y),
                               label.getJustificationType(), 1);
     }
@@ -1714,6 +1712,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     configureKnob (coreMixSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
     coreMixSlider.setName ("CORE MIX");
     coreMixSlider.setTooltip ("CORE intensity: chorus first, then room and harmonics. 0% is fully dry.");
+    coreMixSlider.onValueChange = [this] { repaint(); };
     coreMixSlider.setColour (juce::Slider::rotarySliderFillColourId, juce::Colour (0xffff7b35));
     addAndMakeVisible (coreMixSlider);
 
@@ -2098,6 +2097,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
 VOX_COREAudioProcessorEditor::~VOX_COREAudioProcessorEditor()
 {
     stopTimer();
+    coreMixSlider.setLookAndFeel (nullptr);
     lowCutFrequencySlider.setLookAndFeel (nullptr);
     lowAmountSlider.setLookAndFeel (nullptr);
     midAmountSlider.setLookAndFeel (nullptr);
