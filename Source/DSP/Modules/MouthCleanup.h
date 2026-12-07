@@ -24,7 +24,7 @@ public:
         clickSlowCoeff = 1.0f - std::exp (-1.0f / (0.018f * static_cast<float> (sampleRate)));
         breathCoeff = 1.0f - std::exp (-1.0f / (0.024f * static_cast<float> (sampleRate)));
         breathReleaseCoeff = 1.0f - std::exp (-1.0f / (0.140f * static_cast<float> (sampleRate)));
-        learnSamplesTarget = static_cast<int> (sampleRate * 3.0);
+        learnSamplesTarget = static_cast<int> (sampleRate * 3.0 * static_cast<double> (juce::jmax (1, numChannels)));
         reset();
     }
 
