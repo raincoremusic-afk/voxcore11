@@ -2339,9 +2339,6 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
 
     drawBrushedMetalPlate (g, { 16.0f, 12.0f, 1168.0f, 48.0f },
                            juce::Colour (0xff1a2934), juce::Colour (0xff070c13), 10.0f, false);
-    g.setColour (juce::Colour (0xffd9e7ed));
-    g.setFont (juce::FontOptions (23.0f, juce::Font::bold));
-    g.drawText ("VOX CORE", 32, 19, 190, 30, juce::Justification::centredLeft);
     g.setColour (juce::Colour (0xff6e8795));
     g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
     g.drawText ("VOCAL PROCESSING SYSTEM", 230, 25, 230, 18, juce::Justification::centredLeft);
@@ -2376,7 +2373,7 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     drawBrushedMetalPlate (g, { 16.0f, 322.0f, 1168.0f, 420.0f },
                            juce::Colour (0xff17242e), juce::Colour (0xff03070d), 13.0f, false);
     drawControlDeck (g, { 20.0f, 326.0f, 1160.0f, 52.0f },
-                     suppressorAccent, 10.0f);
+                     juce::Colour (0xff718c9a), 10.0f);
 
     juce::String sectionName;
     juce::Colour sectionAccent = accent;
