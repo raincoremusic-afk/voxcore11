@@ -11,6 +11,7 @@
 #include "DSP/Modules/Saturation.h"
 #include "DSP/Modules/TransientShaper.h"
 #include "DSP/Modules/LowCut.h"
+#include "DSP/Modules/MouthCleanup.h"
 #include "DSP/Modules/CoreEffect.h"
 
 #include <atomic>
@@ -54,6 +55,22 @@ public:
         return parameters;
     }
 
+    void requestMouthLearn() noexcept
+    {
+        if (mouthCleanup != nullptr)
+            mouthCleanup->requestLearn();
+    }
+
+    bool isMouthLearning() const noexcept
+    {
+        return mouthCleanup != nullptr && mouthCleanup->isLearning();
+    }
+
+    float getMouthLearnProgress() const noexcept
+    {
+        return mouthCleanup != nullptr ? mouthCleanup->getLearnProgress() : 0.0f;
+    }
+
     SpectrumAnalyzer& getSpectrumAnalyzer() noexcept
     {
         return spectrumAnalyzer;
@@ -93,6 +110,7 @@ private:
     AnalogEQ* analogEQ = nullptr;
     Saturation* saturation = nullptr;
     TransientShaper* transientShaper = nullptr;
+    MouthCleanup* mouthCleanup = nullptr;
     LowCut* lowCut = nullptr;
     CoreEffect* coreEffect = nullptr;
 
@@ -100,6 +118,9 @@ private:
     juce::AudioBuffer<float> analyzerInputBuffer;
     std::vector<float> analyzerInputDelay;
     int analyzerDelayWritePosition = 0;
+
+    std::atomic<float>* mouthClickAmountParameter = nullptr;
+    std::atomic<float>* mouthBreathAmountParameter = nullptr;
 
     std::atomic<float>* lowCutEnabledParameter = nullptr;
     std::atomic<float>* lowCutFrequencyParameter = nullptr;
