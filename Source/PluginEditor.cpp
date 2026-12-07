@@ -2279,8 +2279,10 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
                            juce::Colour (0xff18333b), juce::Colour (0xff050b12), 15.0f, false);
     drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff62dce0), 12.0f);
-    // Fine root engraving anchors the CORE section without competing with its control.
+    // Fine roots below the dial and faint branch silhouettes along its sides.
     drawRootEtching (g, { 30.0f, 245.0f, 162.0f, 39.0f }, juce::Colour (0xff62dce0), true);
+    drawRootEtching (g, { 20.0f, 116.0f, 25.0f, 126.0f }, juce::Colour (0xff62dce0), false);
+    drawRootEtching (g, { 178.0f, 116.0f, 24.0f, 126.0f }, juce::Colour (0xff62dce0), false);
     g.setColour (juce::Colour (0xffa7dce0).withAlpha (0.16f));
     g.drawLine (35.0f, 251.0f, 187.0f, 251.0f, 0.8f);
     g.setColour (textDeckSoft.withAlpha (0.96f));
