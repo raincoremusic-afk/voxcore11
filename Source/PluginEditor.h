@@ -219,6 +219,12 @@ private:
 
     juce::Label brandLabel;
 
+    juce::Label mouthClickLabel;
+    juce::Label mouthBreathLabel;
+    juce::Slider mouthClickSlider;
+    juce::Slider mouthBreathSlider;
+    juce::TextButton mouthLearnButton { "LEARN" };
+
     ModuleNavButton lowCutTab { "LOW CUT", 0, juce::Colour (0xff78aab7) };
     ModuleNavButton suppressorTab { "SUPPRESSOR", 1, juce::Colour (0xff59c4cf) };
     ModuleNavButton deEsserTab { "DE-ESSER", 2, juce::Colour (0xff78aab7) };
@@ -319,6 +325,9 @@ private:
     RatioButton ratio8Button { "8:1" };
     RatioButton ratio12Button { "12:1" };
     RatioButton ratio20Button { "20:1" };
+
+    std::unique_ptr<SliderAttachment> mouthClickAttachment;
+    std::unique_ptr<SliderAttachment> mouthBreathAttachment;
 
     std::unique_ptr<SliderAttachment> lowCutFrequencyAttachment;
     std::unique_ptr<ButtonAttachment> lowCutEnableAttachment;
