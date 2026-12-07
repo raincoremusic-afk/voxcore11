@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio Version 17
+
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VOX_CORE - Standalone Plugin", "VOX_CORE_StandalonePlugin.vcxproj", "{AEBFA93C-2057-FE44-A03F-3E5FE2A92EFA}"
+	ProjectSection(ProjectDependencies) = postProject
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79} = {80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VOX_CORE - VST3", "VOX_CORE_VST3.vcxproj", "{87AB994F-C879-E44A-DA20-07E7B3CDA527}"
+	ProjectSection(ProjectDependencies) = postProject
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79} = {80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}
+		{2996A8B1-27B5-52BA-C24F-DDD8A1A48533} = {2996A8B1-27B5-52BA-C24F-DDD8A1A48533}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VOX_CORE - Shared Code", "VOX_CORE_SharedCode.vcxproj", "{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VOX_CORE - VST3 Manifest Helper", "VOX_CORE_VST3ManifestHelper.vcxproj", "{2996A8B1-27B5-52BA-C24F-DDD8A1A48533}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{87AB994F-C879-E44A-DA20-07E7B3CDA527}.Debug|x64.ActiveCfg = Debug|x64
+		{87AB994F-C879-E44A-DA20-07E7B3CDA527}.Debug|x64.Build.0 = Debug|x64
+		{87AB994F-C879-E44A-DA20-07E7B3CDA527}.Release|x64.ActiveCfg = Release|x64
+		{87AB994F-C879-E44A-DA20-07E7B3CDA527}.Release|x64.Build.0 = Release|x64
+		{AEBFA93C-2057-FE44-A03F-3E5FE2A92EFA}.Debug|x64.ActiveCfg = Debug|x64
+		{AEBFA93C-2057-FE44-A03F-3E5FE2A92EFA}.Debug|x64.Build.0 = Debug|x64
+		{AEBFA93C-2057-FE44-A03F-3E5FE2A92EFA}.Release|x64.ActiveCfg = Release|x64
+		{AEBFA93C-2057-FE44-A03F-3E5FE2A92EFA}.Release|x64.Build.0 = Release|x64
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}.Debug|x64.ActiveCfg = Debug|x64
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}.Debug|x64.Build.0 = Debug|x64
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}.Release|x64.ActiveCfg = Release|x64
+		{80EE6E9A-ADB8-E36B-71F5-D52BB0377B79}.Release|x64.Build.0 = Release|x64
+		{2996A8B1-27B5-52BA-C24F-DDD8A1A48533}.Debug|x64.ActiveCfg = Debug|Win32
+		{2996A8B1-27B5-52BA-C24F-DDD8A1A48533}.Debug|x64.Build.0 = Debug|Win32
+		{2996A8B1-27B5-52BA-C24F-DDD8A1A48533}.Release|x64.ActiveCfg = Release|Win32
+		{2996A8B1-27B5-52BA-C24F-DDD8A1A48533}.Release|x64.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

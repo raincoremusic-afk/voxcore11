@@ -1,0 +1,602 @@
+#include "PluginEditor.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+    const juce::Colour bgTop       (0xff111a20);
+    const juce::Colour bgBottom    (0xff090e12);
+    const juce::Colour panel       (0xff121c22);
+    const juce::Colour card        (0xff17242b);
+    const juce::Colour cardBorder  (0xff2a3b43);
+    const juce::Colour accent      (0xff38dfc6);
+    const juce::Colour accentDim   (0xff1d887e);
+    const juce::Colour textMain    (0xffeef6f5);
+    const juce::Colour textSoft    (0xff8da1aa);
+    const juce::Colour textMuted   (0xff60747d);
+    const juce::Colour inputTrace  (0xff829eae);
+    const juce::Colour outputTrace(0xff38dfc6);
+}
+
+// ============================================================
+// SPECTRUM DISPLAY вЂ” CLEAN INPUT / OUTPUT COMPARISON
+// ============================================================
+
+SpectrumDisplay::SpectrumDisplay (SpectrumAnalyzer& source)
+    : analyzer (source)
+{
+    windowValues.resize (fftSize);
+    inputDb.assign (numBins, floorDb);
+    outputDb.assign (numBins, floorDb);
+
+    windowSum = 0.0f;
+
+    for (int i = 0; i < fftSize; ++i)
+    {
+        const float phase = juce::MathConstants<float>::twoPi
+                          * static_cast<float> (i)
+                          / static_cast<float> (fftSize);
+        const float value = 0.5f - 0.5f * std::cos (phase);
+        windowValues[static_cast<size_t> (i)] = value;
+        windowSum += value;
+    }
+
+    startTimerHz (30);
+}
+
+SpectrumDisplay::~SpectrumDisplay()
+{
+    stopTimer();
+}
+
+juce::Rectangle<float> SpectrumDisplay::getPlotBounds() const
+{
+    return { 58.0f, 48.0f,
+             static_cast<float> (getWidth()) - 78.0f,
+             static_cast<float> (getHeight()) - 88.0f };
+}
+
+void SpectrumDisplay::timerCallback()
+{
+    const int count = analyzer.readSamples (incomingSamples.data(), fifoReadBlock);
+    if (count <= 0)
+        return;
+
+    for (int i = 0; i < count; ++i)
+    {
+        const auto& sample = incomingSamples[static_cast<size_t> (i)];
+        inputRing[static_cast<size_t> (ringWritePosition)] = sample.input;
+        outputRing[static_cast<size_t> (ringWritePosition)] = sample.output;
+        ringWritePosition = (ringWritePosition + 1) % fftSize;
+        samplesInBuffer = juce::jmin (fftSize, samplesInBuffer + 1);
+    }
+
+    if (samplesInBuffer >= fftSize)
+    {
+        calculateSpectrum();
+        repaint();
+    }
+}
+
+void SpectrumDisplay::calculateSpectrum()
+{
+    inputFftData.fill (0.0f);
+    outputFftData.fill (0.0f);
+
+    for (int i = 0; i < fftSize; ++i)
+    {
+        const int position = (ringWritePosition + i) % fftSize;
+        const float window = windowValues[static_cast<size_t> (i)];
+        inputFftData[static_cast<size_t> (i)] = inputRing[static_cast<size_t> (position)] * window;
+        outputFftData[static_cast<size_t> (i)] = outputRing[static_cast<size_t> (position)] * window;
+    }
+
+    fft.performFrequencyOnlyForwardTransform (inputFftData.data(), true);
+    fft.performFrequencyOnlyForwardTransform (outputFftData.data(), true);
+
+    const float normalization = windowSum > 0.0f ? 2.0f / windowSum : 1.0f;
+
+    for (int bin = 0; bin < numBins; ++bin)
+    {
+        const float inMagnitude = inputFftData[static_cast<size_t> (bin)] * normalization;
+        const float outMagnitude = outputFftData[static_cast<size_t> (bin)] * normalization;
+
+        const float newInputDb = juce::Decibels::gainToDecibels (
+            juce::jmax (inMagnitude, 1.0e-9f), floorDb);
+        const float newOutputDb = juce::Decibels::gainToDecibels (
+            juce::jmax (outMagnitude, 1.0e-9f), floorDb);
+
+        const size_t index = static_cast<size_t> (bin);
+        const float inputSpeed = newInputDb > inputDb[index] ? 0.52f : 0.16f;
+        const float outputSpeed = newOutputDb > outputDb[index] ? 0.52f : 0.16f;
+
+        inputDb[index] += inputSpeed * (newInputDb - inputDb[index]);
+        outputDb[index] += outputSpeed * (newOutputDb - outputDb[index]);
+    }
+}
+
+juce::Path SpectrumDisplay::createSpectrumPath (
+    const std::vector<float>& spectrum,
+    juce::Rectangle<float> plot,
+    double sampleRate) const
+{
+    juce::Path path;
+    const double minFrequency = 20.0;
+    const double maxFrequency = juce::jmin (20000.0, sampleRate * 0.49);
+    const double logRange = std::log (maxFrequency / minFrequency);
+    const int pixels = juce::jmax (2, juce::roundToInt (plot.getWidth()));
+
+    for (int pixel = 0; pixel <= pixels; ++pixel)
+    {
+        const double proportion = static_cast<double> (pixel) / static_cast<double> (pixels);
+        const double frequency = minFrequency * std::exp (proportion * logRange);
+        const double binPosition = frequency * static_cast<double> (fftSize) / sampleRate;
+        const int lowerBin = juce::jlimit (0, numBins - 2,
+            static_cast<int> (std::floor (binPosition)));
+        const float fraction = static_cast<float> (binPosition - static_cast<double> (lowerBin));
+        const float db = juce::jlimit (floorDb, 0.0f,
+            juce::jmap (fraction,
+                spectrum[static_cast<size_t> (lowerBin)],
+                spectrum[static_cast<size_t> (lowerBin + 1)]));
+
+        const float x = plot.getX() + static_cast<float> (pixel);
+        const float y = plot.getBottom() - (db - floorDb) / (0.0f - floorDb) * plot.getHeight();
+
+        if (pixel == 0)
+            path.startNewSubPath (x, y);
+        else
+            path.lineTo (x, y);
+    }
+
+    return path;
+}
+
+void SpectrumDisplay::paint (juce::Graphics& g)
+{
+    auto bounds = getLocalBounds().toFloat();
+    g.setColour (panel);
+    g.fillRoundedRectangle (bounds, 16.0f);
+    g.setColour (cardBorder.withAlpha (0.75f));
+    g.drawRoundedRectangle (bounds.reduced (0.5f), 16.0f, 1.0f);
+
+    g.setColour (accent);
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText ("SPECTRUM", 22, 14, 150, 18, juce::Justification::centredLeft);
+
+    g.setColour (textMuted);
+    g.setFont (juce::FontOptions (9.0f));
+    g.drawText ("20 Hz вЂ” 20 kHz", 166, 14, 130, 18, juce::Justification::centredLeft);
+
+    // Compact legend: only the two curves needed to judge suppression.
+    const int legendY = 15;
+    g.setColour (inputTrace);
+    g.fillEllipse (getWidth() - 166.0f, static_cast<float> (legendY + 4), 7.0f, 7.0f);
+    g.setColour (textSoft);
+    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+    g.drawText ("INPUT", getWidth() - 154, legendY, 48, 16, juce::Justification::centredLeft);
+    g.setColour (outputTrace);
+    g.fillEllipse (getWidth() - 96.0f, static_cast<float> (legendY + 4), 7.0f, 7.0f);
+    g.setColour (textSoft);
+    g.drawText ("OUTPUT", getWidth() - 84, legendY, 65, 16, juce::Justification::centredLeft);
+
+    const auto plot = getPlotBounds();
+    const double sampleRate = juce::jmax (1000.0, analyzer.getSampleRate());
+    const double maxFrequency = juce::jmin (20000.0, sampleRate * 0.49);
+    const double logRange = std::log (maxFrequency / 20.0);
+
+    // Four calm dB guides, no dense labels or extra reduction overlays.
+    for (int division = 0; division <= 3; ++division)
+    {
+        const float fraction = static_cast<float> (division) / 3.0f;
+        const float y = plot.getY() + fraction * plot.getHeight();
+        const int db = juce::roundToInt (-90.0f * fraction);
+        g.setColour (juce::Colour (0xff293a42).withAlpha (0.72f));
+        g.drawHorizontalLine (juce::roundToInt (y), plot.getX(), plot.getRight());
+        g.setColour (textMuted);
+        g.setFont (juce::FontOptions (8.5f));
+        g.drawText (juce::String (db), 12, juce::roundToInt (y - 7.0f), 36, 14,
+                    juce::Justification::centredRight);
+    }
+
+    struct Marker { double frequency; const char* text; };
+    static constexpr Marker markers[] = {
+        { 50.0, "50" }, { 250.0, "250" }, { 1000.0, "1k" },
+        { 5000.0, "5k" }, { 20000.0, "20k" }
+    };
+
+    for (const auto& marker : markers)
+    {
+        if (marker.frequency > maxFrequency)
+            continue;
+        const float x = plot.getX() + static_cast<float> (
+            std::log (marker.frequency / 20.0) / logRange) * plot.getWidth();
+        g.setColour (juce::Colour (0xff293a42).withAlpha (0.58f));
+        g.drawVerticalLine (juce::roundToInt (x), plot.getY(), plot.getBottom());
+        g.setColour (textMuted);
+        g.setFont (juce::FontOptions (8.5f));
+        g.drawText (marker.text, juce::roundToInt (x - 20.0f),
+                    juce::roundToInt (plot.getBottom() + 8.0f), 40, 13,
+                    juce::Justification::centred);
+    }
+
+    g.saveState();
+    g.reduceClipRegion (plot.toNearestInt());
+
+    if (samplesInBuffer >= fftSize)
+    {
+        auto inputPath = createSpectrumPath (inputDb, plot, sampleRate);
+        auto outputPath = createSpectrumPath (outputDb, plot, sampleRate);
+
+        juce::Path fill = outputPath;
+        fill.lineTo (plot.getRight(), plot.getBottom());
+        fill.lineTo (plot.getX(), plot.getBottom());
+        fill.closeSubPath();
+
+        g.setColour (outputTrace.withAlpha (0.075f));
+        g.fillPath (fill);
+        g.setColour (inputTrace.withAlpha (0.9f));
+        g.strokePath (inputPath, juce::PathStrokeType (1.35f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (outputTrace);
+        g.strokePath (outputPath, juce::PathStrokeType (2.1f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    else
+    {
+        g.setColour (textMuted);
+        g.setFont (juce::FontOptions (11.0f));
+        g.drawText ("WAITING FOR AUDIO", plot.toNearestInt(), juce::Justification::centred);
+    }
+
+    g.restoreState();
+}
+
+// ============================================================
+// PREMIUM ROTARY KNOB
+// ============================================================
+
+void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
+    juce::Graphics& g,
+    int x, int y, int width, int height,
+    float sliderPos,
+    float rotaryStartAngle,
+    float rotaryEndAngle,
+    juce::Slider& slider)
+{
+    juce::ignoreUnused (rotaryStartAngle, rotaryEndAngle);
+
+    const float centreX = static_cast<float> (x) + static_cast<float> (width) * 0.5f;
+    const float centreY = static_cast<float> (y) + static_cast<float> (height) * 0.47f;
+    const float radius = juce::jmin (static_cast<float> (width) * 0.39f,
+                                    static_cast<float> (height) * 0.42f);
+    const float knobRadius = radius - 8.0f;
+
+    // The zero value is explicitly anchored at the lower-left end of the scale.
+    constexpr float zeroAngle = juce::MathConstants<float>::pi * 1.25f;
+    constexpr float fullAngle = juce::MathConstants<float>::pi * 2.75f;
+    const float angle = zeroAngle + sliderPos * (fullAngle - zeroAngle);
+
+    juce::Path track;
+    track.addCentredArc (centreX, centreY, radius, radius, 0.0f,
+                         zeroAngle, fullAngle, false);
+    g.setColour (juce::Colour (0xff2b3c44));
+    g.strokePath (track, juce::PathStrokeType (5.0f,
+        juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    juce::Path activeArc;
+    activeArc.addCentredArc (centreX, centreY, radius, radius, 0.0f,
+                             zeroAngle, angle, false);
+    g.setColour (slider.isEnabled() ? accent : textMuted);
+    g.strokePath (activeArc, juce::PathStrokeType (5.0f,
+        juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // Small zero and full-scale endpoint ticks; no decorative cross-lines.
+    for (const float tickAngle : { zeroAngle, fullAngle })
+    {
+        const float inner = radius - 5.0f;
+        const float outer = radius + 4.0f;
+        g.setColour (textSoft);
+        g.drawLine (centreX + std::cos (tickAngle) * inner,
+                    centreY + std::sin (tickAngle) * inner,
+                    centreX + std::cos (tickAngle) * outer,
+                    centreY + std::sin (tickAngle) * outer, 1.2f);
+    }
+
+    juce::Rectangle<float> knobBounds (centreX - knobRadius,
+                                       centreY - knobRadius,
+                                       knobRadius * 2.0f,
+                                       knobRadius * 2.0f);
+    g.setColour (juce::Colour (0xff0a1116));
+    g.fillEllipse (knobBounds.translated (0.0f, 2.0f));
+    g.setColour (juce::Colour (0xff1d2b32));
+    g.fillEllipse (knobBounds);
+    g.setColour (juce::Colour (0xff3b5059));
+    g.drawEllipse (knobBounds, 1.0f);
+
+    const float pointerStartRadius = knobRadius * 0.20f;
+    const float pointerEndRadius = knobRadius * 0.73f;
+    g.setColour (slider.isEnabled() ? juce::Colour (0xffe6fffb) : textMuted);
+    g.drawLine (centreX + std::cos (angle) * pointerStartRadius,
+                centreY + std::sin (angle) * pointerStartRadius,
+                centreX + std::cos (angle) * pointerEndRadius,
+                centreY + std::sin (angle) * pointerEndRadius, 2.8f);
+    g.setColour (accent);
+    g.fillEllipse (centreX - 2.5f, centreY - 2.5f, 5.0f, 5.0f);
+
+    g.setColour (textMuted);
+    g.setFont (juce::FontOptions (8.0f));
+    g.drawText ("0", juce::Rectangle<int> (x + 3, y + height - 19, 20, 12),
+                juce::Justification::centredLeft);
+    g.drawText ("100", juce::Rectangle<int> (x + width - 27, y + height - 19, 24, 12),
+                juce::Justification::centredRight);
+
+    if (! slider.isEnabled())
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.18f));
+        g.fillEllipse (knobBounds);
+    }
+}
+
+// ============================================================
+// STATUS BUTTONS
+// ============================================================
+
+VOX_COREAudioProcessorEditor::PowerButton::PowerButton()
+{
+    setClickingTogglesState (true);
+}
+
+void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
+    juce::Graphics& g, bool highlighted, bool pressed)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const bool on = getToggleState();
+    auto fill = on ? juce::Colour (0xff153e39) : juce::Colour (0xff202d34);
+    if (highlighted) fill = fill.brighter (0.10f);
+    if (pressed) fill = fill.darker (0.10f);
+    g.setColour (fill);
+    g.fillRoundedRectangle (r, 9.0f);
+    g.setColour (on ? accentDim : cardBorder);
+    g.drawRoundedRectangle (r, 9.0f, 1.0f);
+    g.setColour (on ? accent : textMuted);
+    g.fillEllipse (r.getX() + 13.0f, r.getCentreY() - 3.5f, 7.0f, 7.0f);
+    g.setColour (textMain);
+    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+    g.drawText (on ? "PROCESSING ON" : "BYPASSED", r.toNearestInt(),
+                juce::Justification::centred);
+}
+
+VOX_COREAudioProcessorEditor::BandButton::BandButton()
+{
+    setClickingTogglesState (true);
+}
+
+void VOX_COREAudioProcessorEditor::BandButton::paintButton (
+    juce::Graphics& g, bool highlighted, bool pressed)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const bool on = getToggleState();
+    auto fill = on ? juce::Colour (0xff17423d) : juce::Colour (0xff202d34);
+    if (highlighted) fill = fill.brighter (0.10f);
+    if (pressed) fill = fill.darker (0.10f);
+    g.setColour (fill);
+    g.fillRoundedRectangle (r, 7.0f);
+    g.setColour (on ? accentDim : cardBorder);
+    g.drawRoundedRectangle (r, 7.0f, 1.0f);
+    g.setColour (on ? accent : textMuted);
+    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+    g.drawText (on ? "ON" : "OFF", r.toNearestInt(), juce::Justification::centred);
+}
+
+// ============================================================
+// EDITOR CONSTRUCTOR
+// ============================================================
+
+VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
+    VOX_COREAudioProcessor& processor)
+    : AudioProcessorEditor (&processor),
+      audioProcessor (processor),
+      spectrumDisplay (processor.getSpectrumAnalyzer())
+{
+    setSize (1120, 770);
+    setResizable (false, false);
+
+    brandLabel.setText ("VOX CORE", juce::dontSendNotification);
+    brandLabel.setFont (juce::FontOptions (30.0f, juce::Font::bold));
+    brandLabel.setColour (juce::Label::textColourId, textMain);
+    addAndMakeVisible (brandLabel);
+
+    subtitleLabel.setText ("VOCAL PROCESSING SUITE", juce::dontSendNotification);
+    subtitleLabel.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+    subtitleLabel.setColour (juce::Label::textColourId, textSoft);
+    addAndMakeVisible (subtitleLabel);
+
+    engineLabel.setText ("RESONANCE CONTROL     /     3-BAND", juce::dontSendNotification);
+    engineLabel.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+    engineLabel.setColour (juce::Label::textColourId, accent);
+    engineLabel.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (engineLabel);
+
+    moduleTitleLabel.setText ("RESONANCE SUPPRESSOR", juce::dontSendNotification);
+    moduleTitleLabel.setFont (juce::FontOptions (16.0f, juce::Font::bold));
+    moduleTitleLabel.setColour (juce::Label::textColourId, textMain);
+    addAndMakeVisible (moduleTitleLabel);
+
+    moduleDescriptionLabel.setText (
+        "Independent spectral control across three frequency ranges",
+        juce::dontSendNotification);
+    moduleDescriptionLabel.setFont (juce::FontOptions (9.0f));
+    moduleDescriptionLabel.setColour (juce::Label::textColourId, textSoft);
+    addAndMakeVisible (moduleDescriptionLabel);
+
+    auto styleBandLabel = [] (juce::Label& label)
+    {
+        label.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+        label.setColour (juce::Label::textColourId, textMain);
+        label.setJustificationType (juce::Justification::centredLeft);
+    };
+
+    lowBandLabel.setText ("LOW", juce::dontSendNotification);
+    midBandLabel.setText ("MID", juce::dontSendNotification);
+    highBandLabel.setText ("HIGH", juce::dontSendNotification);
+    sensitivityLabel.setText ("SENSITIVITY", juce::dontSendNotification);
+
+    styleBandLabel (lowBandLabel);
+    styleBandLabel (midBandLabel);
+    styleBandLabel (highBandLabel);
+    styleBandLabel (sensitivityLabel);
+
+    addAndMakeVisible (lowBandLabel);
+    addAndMakeVisible (midBandLabel);
+    addAndMakeVisible (highBandLabel);
+    addAndMakeVisible (sensitivityLabel);
+
+    footerLabel.setText ("VOX CORE     /     REAL-TIME DSP", juce::dontSendNotification);
+    footerLabel.setFont (juce::FontOptions (8.5f));
+    footerLabel.setColour (juce::Label::textColourId, textMuted);
+    addAndMakeVisible (footerLabel);
+
+    addAndMakeVisible (spectrumDisplay);
+    addAndMakeVisible (enableButton);
+    addAndMakeVisible (lowBandButton);
+    addAndMakeVisible (midBandButton);
+    addAndMakeVisible (highBandButton);
+
+    auto configureKnob = [this] (juce::Slider& slider)
+    {
+        slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 20);
+        slider.setRange (0.0, 1.0, 0.001);
+        slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f,
+                                     juce::MathConstants<float>::pi * 2.75f,
+                                     true);
+        slider.setNumDecimalPlacesToDisplay (0);
+        slider.textFromValueFunction = [] (double value)
+        {
+            return juce::String (juce::roundToInt (value * 100.0)) + "%";
+        };
+        slider.valueFromTextFunction = [] (const juce::String& value)
+        {
+            return value.getFloatValue() / 100.0;
+        };
+        slider.setLookAndFeel (&knobLookAndFeel);
+        slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xff10191f));
+        slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colour (0xff30434c));
+        slider.setColour (juce::Slider::textBoxTextColourId, accent);
+        slider.setColour (juce::Slider::textBoxHighlightColourId, accentDim);
+        addAndMakeVisible (slider);
+    };
+
+    configureKnob (lowAmountSlider);
+    configureKnob (midAmountSlider);
+    configureKnob (highAmountSlider);
+    configureKnob (sensitivitySlider);
+
+    auto& parameters = audioProcessor.getParameters();
+
+    lowAmountAttachment = std::make_unique<SliderAttachment> (
+        parameters, "resonanceLowAmount", lowAmountSlider);
+    midAmountAttachment = std::make_unique<SliderAttachment> (
+        parameters, "resonanceMidAmount", midAmountSlider);
+    highAmountAttachment = std::make_unique<SliderAttachment> (
+        parameters, "resonanceHighAmount", highAmountSlider);
+    sensitivityAttachment = std::make_unique<SliderAttachment> (
+        parameters, "resonanceSensitivity", sensitivitySlider);
+
+    enableAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "resonanceEnabled", enableButton);
+    lowEnabledAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "resonanceLowEnabled", lowBandButton);
+    midEnabledAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "resonanceMidEnabled", midBandButton);
+    highEnabledAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "resonanceHighEnabled", highBandButton);
+}
+
+VOX_COREAudioProcessorEditor::~VOX_COREAudioProcessorEditor()
+{
+    lowAmountSlider.setLookAndFeel (nullptr);
+    midAmountSlider.setLookAndFeel (nullptr);
+    highAmountSlider.setLookAndFeel (nullptr);
+    sensitivitySlider.setLookAndFeel (nullptr);
+}
+
+void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
+{
+    juce::ColourGradient gradient (bgTop, 0.0f, 0.0f,
+                                   bgBottom, 0.0f, static_cast<float> (getHeight()), false);
+    g.setGradientFill (gradient);
+    g.fillAll();
+
+    // Analyzer panel: clean surface, no decorative separators around the controls.
+    const juce::Rectangle<float> analyzerPanel (32.0f, 104.0f,
+        static_cast<float> (getWidth() - 64), 344.0f);
+    g.setColour (panel);
+    g.fillRoundedRectangle (analyzerPanel, 16.0f);
+    g.setColour (cardBorder.withAlpha (0.75f));
+    g.drawRoundedRectangle (analyzerPanel, 16.0f, 1.0f);
+
+    // Main controls surface.
+    const juce::Rectangle<float> controlsPanel (32.0f, 470.0f,
+        static_cast<float> (getWidth() - 64), 268.0f);
+    g.setColour (panel);
+    g.fillRoundedRectangle (controlsPanel, 16.0f);
+    g.setColour (cardBorder.withAlpha (0.75f));
+    g.drawRoundedRectangle (controlsPanel, 16.0f, 1.0f);
+
+    // Four soft cards. Deliberately no vertical rules or ornamental stripes.
+    const float cardY = 526.0f;
+    const float cardWidth = 246.0f;
+    const float cardHeight = 190.0f;
+    const float gap = 12.0f;
+    const float startX = 44.0f;
+    for (int i = 0; i < 4; ++i)
+    {
+        const float x = startX + static_cast<float> (i) * (cardWidth + gap);
+        juce::Rectangle<float> cardBounds (x, cardY, cardWidth, cardHeight);
+        g.setColour (card);
+        g.fillRoundedRectangle (cardBounds, 12.0f);
+        g.setColour (cardBorder.withAlpha (0.58f));
+        g.drawRoundedRectangle (cardBounds, 12.0f, 1.0f);
+    }
+}
+
+void VOX_COREAudioProcessorEditor::resized()
+{
+    brandLabel.setBounds (40, 20, 260, 39);
+    subtitleLabel.setBounds (42, 59, 300, 20);
+    engineLabel.setBounds (getWidth() - 390, 34, 348, 24);
+
+    spectrumDisplay.setBounds (32, 104, getWidth() - 64, 344);
+
+    moduleTitleLabel.setBounds (46, 462, 500, 25);
+    moduleDescriptionLabel.setBounds (47, 487, 620, 18);
+    enableButton.setBounds (getWidth() - 190, 464, 144, 34);
+
+    const int cardY = 526;
+    const int cardWidth = 246;
+    const int gap = 12;
+    const int startX = 44;
+
+    const int xLow = startX;
+    const int xMid = startX + cardWidth + gap;
+    const int xHigh = startX + 2 * (cardWidth + gap);
+    const int xSensitivity = startX + 3 * (cardWidth + gap);
+
+    lowBandLabel.setBounds (xLow + 16, cardY + 12, 100, 20);
+    midBandLabel.setBounds (xMid + 16, cardY + 12, 100, 20);
+    highBandLabel.setBounds (xHigh + 16, cardY + 12, 100, 20);
+    sensitivityLabel.setBounds (xSensitivity + 16, cardY + 12, 190, 20);
+
+    lowBandButton.setBounds (xLow + 183, cardY + 10, 48, 24);
+    midBandButton.setBounds (xMid + 183, cardY + 10, 48, 24);
+    highBandButton.setBounds (xHigh + 183, cardY + 10, 48, 24);
+
+    lowAmountSlider.setBounds (xLow + 42, cardY + 34, 162, 146);
+    midAmountSlider.setBounds (xMid + 42, cardY + 34, 162, 146);
+    highAmountSlider.setBounds (xHigh + 42, cardY + 34, 162, 146);
+    sensitivitySlider.setBounds (xSensitivity + 42, cardY + 34, 162, 146);
+
+    footerLabel.setBounds (40, 744, 380, 16);
+}

@@ -1,0 +1,61 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include "../Core/DSPModule.h"
+
+#include <atomic>
+#include <vector>
+
+class ResonanceSuppressor : public DSPModule
+{
+public:
+    ResonanceSuppressor();
+
+    void prepare (double sampleRate,
+                  int maximumBlockSize,
+                  int numChannels) override;
+
+    void reset() override;
+
+    void process (juce::AudioBuffer<float>& buffer) override;
+
+    int getLatencySamples() const noexcept override;
+
+    void setActive (bool shouldBeActive) noexcept;
+    void setAmount (float newAmount) noexcept;
+    void setSensitivity (float newSensitivity) noexcept;
+
+    float getAmount() const noexcept;
+    float getSensitivity() const noexcept;
+
+private:
+    static constexpr int fftOrder = 11;
+    static constexpr int fftSize = 1 << fftOrder;
+    static constexpr int hopSize = fftSize / 4;
+    static constexpr int numBins = fftSize / 2 + 1;
+    static constexpr int outputRingSize = fftSize * 4;
+
+    juce::dsp::FFT fft { fftOrder };
+
+    juce::AudioBuffer<float> inputRing;
+    juce::AudioBuffer<float> outputRing;
+
+    juce::HeapBlock<float> fftData;
+
+    std::vector<float> windowValues;
+    std::vector<float> magnitudes;
+    std::vector<float> gainValues;
+
+    std::atomic<bool> active { false };
+    std::atomic<float> amount { 0.35f };
+    std::atomic<float> sensitivity { 0.5f };
+
+    int inputWritePosition = 0;
+    int outputReadPosition = 0;
+    int samplesSinceLastFrame = 0;
+    int preparedChannels = 0;
+
+    void processFrame (int channel);
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ResonanceSuppressor)
+};

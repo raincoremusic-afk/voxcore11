@@ -1,0 +1,288 @@
+#include "ResonanceSuppressor.h"
+
+#include <algorithm>
+#include <cmath>
+
+ResonanceSuppressor::ResonanceSuppressor()
+{
+}
+
+void ResonanceSuppressor::prepare (double sampleRate,
+                                   int maximumBlockSize,
+                                   int numChannels)
+{
+    juce::ignoreUnused (sampleRate, maximumBlockSize);
+
+    preparedChannels = juce::jlimit (1, 2, numChannels);
+
+    inputRing.setSize (preparedChannels, fftSize);
+    outputRing.setSize (preparedChannels, outputRingSize);
+
+    inputRing.clear();
+    outputRing.clear();
+
+    fftData.malloc (static_cast<size_t> (fftSize * 2));
+
+    windowValues.resize (fftSize);
+
+    magnitudes.resize (
+        static_cast<size_t> (preparedChannels * numBins), 0.0f);
+
+    gainValues.resize (
+        static_cast<size_t> (preparedChannels * numBins), 1.0f);
+
+    // Periodic Hann analysis/synthesis window.
+    for (int i = 0; i < fftSize; ++i)
+    {
+        const float phase =
+            juce::MathConstants<float>::twoPi
+            * static_cast<float> (i)
+            / static_cast<float> (fftSize);
+
+        windowValues[static_cast<size_t> (i)] =
+            0.5f - 0.5f * std::cos (phase);
+    }
+
+    reset();
+}
+
+void ResonanceSuppressor::reset()
+{
+    inputRing.clear();
+    outputRing.clear();
+
+    if (fftData != nullptr)
+        juce::FloatVectorOperations::clear (fftData.get(), fftSize * 2);
+
+    std::fill (magnitudes.begin(), magnitudes.end(), 0.0f);
+    std::fill (gainValues.begin(), gainValues.end(), 1.0f);
+
+    inputWritePosition = 0;
+    outputReadPosition = 0;
+    samplesSinceLastFrame = 0;
+}
+
+int ResonanceSuppressor::getLatencySamples() const noexcept
+{
+    return fftSize + hopSize;
+}
+
+void ResonanceSuppressor::setActive (bool shouldBeActive) noexcept
+{
+    active.store (shouldBeActive, std::memory_order_relaxed);
+}
+
+void ResonanceSuppressor::setAmount (float newAmount) noexcept
+{
+    amount.store (
+        juce::jlimit (0.0f, 1.0f, newAmount),
+        std::memory_order_relaxed);
+}
+
+void ResonanceSuppressor::setSensitivity (float newSensitivity) noexcept
+{
+    sensitivity.store (
+        juce::jlimit (0.0f, 1.0f, newSensitivity),
+        std::memory_order_relaxed);
+}
+
+float ResonanceSuppressor::getAmount() const noexcept
+{
+    return amount.load (std::memory_order_relaxed);
+}
+
+float ResonanceSuppressor::getSensitivity() const noexcept
+{
+    return sensitivity.load (std::memory_order_relaxed);
+}
+
+void ResonanceSuppressor::process (juce::AudioBuffer<float>& buffer)
+{
+    if (preparedChannels == 0)
+        return;
+
+    const int channels =
+        juce::jmin (buffer.getNumChannels(), preparedChannels);
+
+    const int numSamples = buffer.getNumSamples();
+
+    for (int sample = 0; sample < numSamples; ++sample)
+    {
+        for (int channel = 0; channel < channels; ++channel)
+        {
+            const float input = buffer.getSample (channel, sample);
+
+            const float output =
+                outputRing.getSample (channel, outputReadPosition);
+
+            outputRing.setSample (channel, outputReadPosition, 0.0f);
+
+            inputRing.setSample (channel, inputWritePosition, input);
+
+            buffer.setSample (channel, sample, output);
+        }
+
+        inputWritePosition =
+            (inputWritePosition + 1) % fftSize;
+
+        outputReadPosition =
+            (outputReadPosition + 1) % outputRingSize;
+
+        ++samplesSinceLastFrame;
+
+        if (samplesSinceLastFrame >= hopSize)
+        {
+            samplesSinceLastFrame = 0;
+
+            for (int channel = 0; channel < channels; ++channel)
+                processFrame (channel);
+        }
+    }
+}
+
+void ResonanceSuppressor::processFrame (int channel)
+{
+    auto* data = fftData.get();
+
+    juce::FloatVectorOperations::clear (data, fftSize * 2);
+
+    // Read the latest input frame in chronological order.
+    for (int i = 0; i < fftSize; ++i)
+    {
+        const int position =
+            (inputWritePosition + i) % fftSize;
+
+        data[i] =
+            inputRing.getSample (channel, position)
+            * windowValues[static_cast<size_t> (i)];
+    }
+
+    // Forward real FFT.
+    fft.performRealOnlyForwardTransform (data, true);
+
+    const size_t channelOffset =
+        static_cast<size_t> (channel * numBins);
+
+    // Calculate magnitudes of positive-frequency bins.
+    for (int bin = 0; bin < numBins; ++bin)
+    {
+        const float real = data[bin * 2];
+        const float imag = data[bin * 2 + 1];
+
+        magnitudes[channelOffset + static_cast<size_t> (bin)] =
+            std::sqrt (real * real + imag * imag);
+    }
+
+    const float currentAmount =
+        amount.load (std::memory_order_relaxed);
+
+    const float currentSensitivity =
+        sensitivity.load (std::memory_order_relaxed);
+
+    const bool processingIsActive =
+        active.load (std::memory_order_relaxed);
+
+    // Higher sensitivity lowers the threshold for peak detection.
+    const float thresholdRatio =
+        1.8f - currentSensitivity;
+
+    // Apply gain reduction to narrow peaks relative to their neighbours.
+    for (int bin = 2; bin < numBins - 2; ++bin)
+    {
+        const float magnitude =
+            magnitudes[channelOffset + static_cast<size_t> (bin)];
+
+        float localSum = 0.0f;
+        int localCount = 0;
+
+        for (int offset = -8; offset <= 8; ++offset)
+        {
+            if (std::abs (offset) <= 2)
+                continue;
+
+            const int neighbour = bin + offset;
+
+            if (neighbour <= 0 || neighbour >= numBins - 1)
+                continue;
+
+            localSum +=
+                magnitudes[channelOffset
+                           + static_cast<size_t> (neighbour)];
+
+            ++localCount;
+        }
+
+        const float localAverage =
+            localCount > 0
+            ? localSum / static_cast<float> (localCount)
+            : 0.0f;
+
+        float targetGain = 1.0f;
+
+        if (processingIsActive && magnitude > 0.000001f)
+        {
+            const float threshold =
+                localAverage * thresholdRatio;
+
+            if (magnitude > threshold)
+            {
+                const float excess =
+                    juce::jlimit (
+                        0.0f,
+                        1.0f,
+                        (magnitude - threshold) / magnitude);
+
+                const float maximumReduction =
+                    currentAmount * 0.75f;
+
+                targetGain =
+                    1.0f - maximumReduction * excess;
+            }
+        }
+
+        const size_t index =
+            channelOffset + static_cast<size_t> (bin);
+
+        const float previousGain = gainValues[index];
+
+        // Faster attack, slower release.
+        const float smoothing =
+            targetGain < previousGain ? 0.45f : 0.12f;
+
+        const float newGain =
+            previousGain
+            + smoothing * (targetGain - previousGain);
+
+        gainValues[index] = newGain;
+
+        data[bin * 2] *= newGain;
+        data[bin * 2 + 1] *= newGain;
+    }
+
+    // Inverse FFT.
+    fft.performRealOnlyInverseTransform (data);
+
+    // Four-way Hann overlap-add normalization.
+    constexpr float overlapNormalization = 2.0f / 3.0f;
+
+    // The extra hop provides a fixed processing latency.
+    const int outputStart =
+        (outputReadPosition + hopSize) % outputRingSize;
+
+    for (int i = 0; i < fftSize; ++i)
+    {
+        const float window =
+            windowValues[static_cast<size_t> (i)];
+
+        const float processed =
+            data[i] * window * overlapNormalization;
+
+        const int outputPosition =
+            (outputStart + i) % outputRingSize;
+
+        outputRing.addSample (
+            channel,
+            outputPosition,
+            processed);
+    }
+}

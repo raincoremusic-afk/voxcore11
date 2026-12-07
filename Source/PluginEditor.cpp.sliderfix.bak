@@ -1,0 +1,528 @@
+#include "PluginEditor.h"
+
+namespace
+{
+    const juce::Colour backgroundColour  (0xff0a0f13);
+    const juce::Colour panelColour       (0xff121a20);
+    const juce::Colour panelBorderColour (0xff26343c);
+    const juce::Colour accentColour      (0xff28d7c2);
+    const juce::Colour accentDimColour   (0xff176c68);
+    const juce::Colour primaryText       (0xffedf5f5);
+    const juce::Colour secondaryText     (0xff80939c);
+    const juce::Colour mutedText         (0xff53636b);
+}
+
+// ============================================================
+// CUSTOM ROTARY CONTROL
+// ============================================================
+
+void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
+    juce::Graphics& g,
+    int x,
+    int y,
+    int width,
+    int height,
+    float sliderPos,
+    float rotaryStartAngle,
+    float rotaryEndAngle,
+    juce::Slider& slider)
+{
+    const float centreX = static_cast<float> (x) + width * 0.5f;
+    const float centreY = static_cast<float> (y) + height * 0.5f;
+
+    const float radius =
+        juce::jmin (static_cast<float> (width),
+                    static_cast<float> (height)) * 0.5f - 18.0f;
+
+    const float knobRadius = radius - 13.0f;
+
+    const float angle =
+        rotaryStartAngle
+        + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+
+    const auto trackColour = juce::Colour (0xff29353b);
+    const auto knobColour = juce::Colour (0xff182229);
+
+    juce::Path backgroundArc;
+
+    backgroundArc.addCentredArc (
+        centreX,
+        centreY,
+        radius,
+        radius,
+        0.0f,
+        rotaryStartAngle,
+        rotaryEndAngle,
+        false);
+
+    g.setColour (trackColour);
+
+    g.strokePath (
+        backgroundArc,
+        juce::PathStrokeType (
+            7.0f,
+            juce::PathStrokeType::curved,
+            juce::PathStrokeType::rounded));
+
+    if (slider.isEnabled())
+    {
+        juce::Path valueArc;
+
+        valueArc.addCentredArc (
+            centreX,
+            centreY,
+            radius,
+            radius,
+            0.0f,
+            rotaryStartAngle,
+            angle,
+            false);
+
+        g.setColour (accentColour);
+
+        g.strokePath (
+            valueArc,
+            juce::PathStrokeType (
+                7.0f,
+                juce::PathStrokeType::curved,
+                juce::PathStrokeType::rounded));
+    }
+
+    juce::Rectangle<float> knobBounds (
+        centreX - knobRadius,
+        centreY - knobRadius,
+        knobRadius * 2.0f,
+        knobRadius * 2.0f);
+
+    g.setColour (knobColour);
+    g.fillEllipse (knobBounds);
+
+    g.setColour (juce::Colour (0xff34434b));
+    g.drawEllipse (knobBounds, 1.3f);
+
+    const float pointerLength = knobRadius * 0.70f;
+
+    const juce::Point<float> pointerStart (
+        centreX + std::cos (angle) * (knobRadius * 0.25f),
+        centreY + std::sin (angle) * (knobRadius * 0.25f));
+
+    const juce::Point<float> pointerEnd (
+        centreX + std::cos (angle) * pointerLength,
+        centreY + std::sin (angle) * pointerLength);
+
+    g.setColour (accentColour);
+
+    g.drawLine (
+        juce::Line<float> (pointerStart, pointerEnd),
+        3.5f);
+
+    g.fillEllipse (
+        centreX - 4.0f,
+        centreY - 4.0f,
+        8.0f,
+        8.0f);
+
+    if (! slider.isEnabled())
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillEllipse (knobBounds);
+    }
+}
+
+// ============================================================
+// CUSTOM POWER BUTTON
+// ============================================================
+
+VOX_COREAudioProcessorEditor::PowerButton::PowerButton()
+{
+    setClickingTogglesState (true);
+}
+
+void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
+    juce::Graphics& g,
+    bool highlighted,
+    bool pressed)
+{
+    auto bounds = getLocalBounds().toFloat().reduced (1.0f);
+
+    const bool active = getToggleState();
+
+    juce::Colour fillColour = active
+        ? juce::Colour (0xff123c39)
+        : juce::Colour (0xff202a30);
+
+    if (highlighted)
+        fillColour = fillColour.brighter (0.12f);
+
+    if (pressed)
+        fillColour = fillColour.darker (0.12f);
+
+    g.setColour (fillColour);
+    g.fillRoundedRectangle (bounds, 11.0f);
+
+    g.setColour (
+        active
+        ? juce::Colour (0xff238b80)
+        : juce::Colour (0xff35444c));
+
+    g.drawRoundedRectangle (bounds, 11.0f, 1.2f);
+
+    const float dotX = bounds.getX() + 19.0f;
+    const float dotY = bounds.getCentreY();
+
+    g.setColour (
+        active
+        ? juce::Colour (0xff28d7c2)
+        : juce::Colour (0xff69777e));
+
+    g.fillEllipse (
+        dotX - 4.0f,
+        dotY - 4.0f,
+        8.0f,
+        8.0f);
+
+    g.setColour (
+        active
+        ? juce::Colour (0xffd9fffa)
+        : juce::Colour (0xffa0adb2));
+
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+
+    g.drawFittedText (
+        active ? "ACTIVE" : "BYPASSED",
+        juce::Rectangle<int> (
+            static_cast<int> (bounds.getX() + 33.0f),
+            static_cast<int> (bounds.getY()),
+            static_cast<int> (bounds.getWidth() - 40.0f),
+            static_cast<int> (bounds.getHeight())),
+        juce::Justification::centred,
+        1);
+}
+
+// ============================================================
+// EDITOR CONSTRUCTOR
+// ============================================================
+
+VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
+    VOX_COREAudioProcessor& processor)
+    : AudioProcessorEditor (&processor),
+      audioProcessor (processor)
+{
+    setSize (900, 560);
+    setResizable (false, false);
+
+    brandLabel.setText ("VOX CORE", juce::dontSendNotification);
+    brandLabel.setFont (
+        juce::FontOptions (31.0f, juce::Font::bold));
+    brandLabel.setColour (
+        juce::Label::textColourId, primaryText);
+    addAndMakeVisible (brandLabel);
+
+    subtitleLabel.setText (
+        "VOCAL PROCESSING SUITE",
+        juce::dontSendNotification);
+    subtitleLabel.setFont (juce::FontOptions (10.5f));
+    subtitleLabel.setColour (
+        juce::Label::textColourId, secondaryText);
+    addAndMakeVisible (subtitleLabel);
+
+    engineLabel.setText (
+        "DSP ENGINE  /  FFT 2048",
+        juce::dontSendNotification);
+    engineLabel.setFont (
+        juce::FontOptions (10.5f, juce::Font::bold));
+    engineLabel.setColour (
+        juce::Label::textColourId, accentColour);
+    engineLabel.setJustificationType (
+        juce::Justification::centredRight);
+    addAndMakeVisible (engineLabel);
+
+    moduleTitleLabel.setText (
+        "RESONANCE SUPPRESSOR",
+        juce::dontSendNotification);
+    moduleTitleLabel.setFont (
+        juce::FontOptions (19.0f, juce::Font::bold));
+    moduleTitleLabel.setColour (
+        juce::Label::textColourId, primaryText);
+    addAndMakeVisible (moduleTitleLabel);
+
+    moduleDescriptionLabel.setText (
+        "ADAPTIVE SPECTRAL PEAK CONTROL",
+        juce::dontSendNotification);
+    moduleDescriptionLabel.setFont (
+        juce::FontOptions (10.0f));
+    moduleDescriptionLabel.setColour (
+        juce::Label::textColourId, secondaryText);
+    addAndMakeVisible (moduleDescriptionLabel);
+
+    amountLabel.setText (
+        "AMOUNT",
+        juce::dontSendNotification);
+    amountLabel.setFont (
+        juce::FontOptions (12.0f, juce::Font::bold));
+    amountLabel.setColour (
+        juce::Label::textColourId, primaryText);
+    amountLabel.setJustificationType (
+        juce::Justification::centred);
+    addAndMakeVisible (amountLabel);
+
+    sensitivityLabel.setText (
+        "SENSITIVITY",
+        juce::dontSendNotification);
+    sensitivityLabel.setFont (
+        juce::FontOptions (12.0f, juce::Font::bold));
+    sensitivityLabel.setColour (
+        juce::Label::textColourId, primaryText);
+    sensitivityLabel.setJustificationType (
+        juce::Justification::centred);
+    addAndMakeVisible (sensitivityLabel);
+
+    footerLabel.setText (
+        "VOX CORE DSP  /  SERIAL PROCESSING",
+        juce::dontSendNotification);
+    footerLabel.setFont (
+        juce::FontOptions (9.5f));
+    footerLabel.setColour (
+        juce::Label::textColourId, mutedText);
+    addAndMakeVisible (footerLabel);
+
+    // Amount control.
+    amountSlider.setSliderStyle (
+        juce::Slider::RotaryHorizontalVerticalDrag);
+
+    amountSlider.setTextBoxStyle (
+        juce::Slider::TextBoxBelow, false, 78, 24);
+
+    amountSlider.setRange (0.0, 1.0, 0.001);
+    amountSlider.setRotaryParameters (
+        1.2f * juce::MathConstants<float>::pi,
+        2.8f * juce::MathConstants<float>::pi,
+        true);
+
+    amountSlider.setNumDecimalPlacesToDisplay (2);
+
+    amountSlider.setTextFromValueFunction (
+        [] (double value)
+        {
+            return juce::String (
+                juce::roundToInt (value * 100.0)) + "%";
+        });
+
+    amountSlider.setValueFromTextFunction (
+        [] (const juce::String& text)
+        {
+            return text.getFloatValue() / 100.0;
+        });
+
+    amountSlider.setLookAndFeel (&knobLookAndFeel);
+
+    amountSlider.setColour (
+        juce::Slider::textBoxBackgroundColourId,
+        juce::Colour (0xff10181d));
+
+    amountSlider.setColour (
+        juce::Slider::textBoxOutlineColourId,
+        juce::Colour (0xff29383f));
+
+    amountSlider.setColour (
+        juce::Slider::textBoxTextColourId,
+        accentColour);
+
+    amountSlider.setColour (
+        juce::Slider::textBoxHighlightColourId,
+        accentDimColour);
+
+    addAndMakeVisible (amountSlider);
+
+    // Sensitivity control.
+    sensitivitySlider.setSliderStyle (
+        juce::Slider::RotaryHorizontalVerticalDrag);
+
+    sensitivitySlider.setTextBoxStyle (
+        juce::Slider::TextBoxBelow, false, 78, 24);
+
+    sensitivitySlider.setRange (0.0, 1.0, 0.001);
+    sensitivitySlider.setRotaryParameters (
+        1.2f * juce::MathConstants<float>::pi,
+        2.8f * juce::MathConstants<float>::pi,
+        true);
+
+    sensitivitySlider.setNumDecimalPlacesToDisplay (2);
+
+    sensitivitySlider.setTextFromValueFunction (
+        [] (double value)
+        {
+            return juce::String (
+                juce::roundToInt (value * 100.0)) + "%";
+        });
+
+    sensitivitySlider.setValueFromTextFunction (
+        [] (const juce::String& text)
+        {
+            return text.getFloatValue() / 100.0;
+        });
+
+    sensitivitySlider.setLookAndFeel (&knobLookAndFeel);
+
+    sensitivitySlider.setColour (
+        juce::Slider::textBoxBackgroundColourId,
+        juce::Colour (0xff10181d));
+
+    sensitivitySlider.setColour (
+        juce::Slider::textBoxOutlineColourId,
+        juce::Colour (0xff29383f));
+
+    sensitivitySlider.setColour (
+        juce::Slider::textBoxTextColourId,
+        accentColour);
+
+    sensitivitySlider.setColour (
+        juce::Slider::textBoxHighlightColourId,
+        accentDimColour);
+
+    addAndMakeVisible (sensitivitySlider);
+
+    addAndMakeVisible (enableButton);
+
+    // Connect controls to processor parameters.
+    auto& parameters = audioProcessor.getParameters();
+
+    amountAttachment =
+        std::make_unique<SliderAttachment> (
+            parameters, "resonanceAmount", amountSlider);
+
+    sensitivityAttachment =
+        std::make_unique<SliderAttachment> (
+            parameters, "resonanceSensitivity", sensitivitySlider);
+
+    enableAttachment =
+        std::make_unique<ButtonAttachment> (
+            parameters, "resonanceEnabled", enableButton);
+}
+
+// ============================================================
+// EDITOR DESTRUCTOR
+// ============================================================
+
+VOX_COREAudioProcessorEditor::~VOX_COREAudioProcessorEditor()
+{
+    amountSlider.setLookAndFeel (nullptr);
+    sensitivitySlider.setLookAndFeel (nullptr);
+}
+
+// ============================================================
+// BACKGROUND
+// ============================================================
+
+void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
+{
+    juce::ColourGradient background (
+        juce::Colour (0xff0e151a),
+        0.0f,
+        0.0f,
+        backgroundColour,
+        0.0f,
+        static_cast<float> (getHeight()),
+        false);
+
+    g.setGradientFill (background);
+    g.fillAll();
+
+    // Header separator.
+    g.setColour (juce::Colour (0xff26343b));
+    g.drawHorizontalLine (108, 36.0f,
+                          static_cast<float> (getWidth() - 36));
+
+    // Main module panel.
+    juce::Rectangle<float> panel (
+        34.0f,
+        128.0f,
+        static_cast<float> (getWidth() - 68),
+        static_cast<float> (getHeight() - 190));
+
+    g.setColour (panelColour);
+    g.fillRoundedRectangle (panel, 16.0f);
+
+    g.setColour (panelBorderColour);
+    g.drawRoundedRectangle (panel, 16.0f, 1.0f);
+
+    // Accent line at the top of the panel.
+    g.setColour (accentColour.withAlpha (0.75f));
+    g.fillRoundedRectangle (
+        panel.getX() + 24.0f,
+        panel.getY(),
+        72.0f,
+        3.0f,
+        1.5f);
+
+    // Subtle separator between controls.
+    g.setColour (juce::Colour (0xff29373e));
+    g.drawVerticalLine (
+        getWidth() / 2,
+        258.0f,
+        438.0f);
+
+    // Small panel identifier.
+    g.setColour (juce::Colour (0xff1a292e));
+    g.fillRoundedRectangle (
+        55.0f,
+        219.0f,
+        110.0f,
+        25.0f,
+        7.0f);
+
+    g.setColour (accentColour);
+    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+
+    g.drawFittedText (
+        "DYNAMIC DSP",
+        juce::Rectangle<int> (55, 219, 110, 25),
+        juce::Justification::centred,
+        1);
+
+    // Footer divider.
+    g.setColour (juce::Colour (0xff26343b));
+    g.drawHorizontalLine (
+        getHeight() - 48,
+        36.0f,
+        static_cast<float> (getWidth() - 36));
+}
+
+// ============================================================
+// COMPONENT LAYOUT
+// ============================================================
+
+void VOX_COREAudioProcessorEditor::resized()
+{
+    brandLabel.setBounds (40, 25, 260, 42);
+    subtitleLabel.setBounds (42, 69, 300, 22);
+
+    engineLabel.setBounds (
+        getWidth() - 300,
+        42,
+        258,
+        24);
+
+    moduleTitleLabel.setBounds (60, 151, 420, 30);
+
+    moduleDescriptionLabel.setBounds (
+        61, 183, 430, 22);
+
+    enableButton.setBounds (
+        getWidth() - 216,
+        153,
+        156,
+        42);
+
+    amountLabel.setBounds (200, 246, 220, 24);
+    sensitivityLabel.setBounds (480, 246, 220, 24);
+
+    amountSlider.setBounds (200, 266, 220, 200);
+    sensitivitySlider.setBounds (480, 266, 220, 200);
+
+    footerLabel.setBounds (
+        40,
+        getHeight() - 38,
+        400,
+        20);
+}

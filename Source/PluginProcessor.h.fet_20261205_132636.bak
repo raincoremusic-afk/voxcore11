@@ -1,0 +1,80 @@
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "DSP/Core/DSPChain.h"
+#include "DSP/Core/SpectrumAnalyzer.h"
+#include "DSP/Modules/ResonanceSuppressor.h"
+
+#include <atomic>
+#include <vector>
+
+class VOX_COREAudioProcessor : public juce::AudioProcessor
+{
+public:
+    VOX_COREAudioProcessor();
+    ~VOX_COREAudioProcessor() override;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+
+   #ifndef JucePlugin_PreferredChannelConfigurations
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+   #endif
+
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override;
+
+    const juce::String getName() const override;
+    bool acceptsMidi() const override;
+    bool producesMidi() const override;
+    bool isMidiEffect() const override;
+    double getTailLengthSeconds() const override;
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
+    void changeProgramName (int index, const juce::String& newName) override;
+
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState& getParameters() noexcept
+    {
+        return parameters;
+    }
+
+    SpectrumAnalyzer& getSpectrumAnalyzer() noexcept
+    {
+        return spectrumAnalyzer;
+    }
+
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    juce::AudioProcessorValueTreeState parameters;
+
+    DSPChain dspChain;
+    ResonanceSuppressor* resonanceSuppressor = nullptr;
+
+    SpectrumAnalyzer spectrumAnalyzer;
+    juce::AudioBuffer<float> analyzerInputBuffer;
+    std::vector<float> analyzerInputDelay;
+    int analyzerDelayWritePosition = 0;
+
+    std::atomic<float>* resonanceEnabledParameter = nullptr;
+    std::atomic<float>* resonanceSensitivityParameter = nullptr;
+
+    std::atomic<float>* resonanceLowEnabledParameter = nullptr;
+    std::atomic<float>* resonanceMidEnabledParameter = nullptr;
+    std::atomic<float>* resonanceHighEnabledParameter = nullptr;
+
+    std::atomic<float>* resonanceLowAmountParameter = nullptr;
+    std::atomic<float>* resonanceMidAmountParameter = nullptr;
+    std::atomic<float>* resonanceHighAmountParameter = nullptr;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VOX_COREAudioProcessor)
+};
