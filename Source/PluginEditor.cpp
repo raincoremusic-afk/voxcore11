@@ -385,6 +385,48 @@ namespace
         g.restoreState();
     }
 
+
+    void drawRootEtching (juce::Graphics& g, juce::Rectangle<float> area,
+                          juce::Colour colour, bool roots)
+    {
+        if (area.isEmpty())
+            return;
+
+        g.saveState();
+        g.reduceClipRegion (area.toNearestInt());
+        const float cx = area.getCentreX();
+        const float y0 = roots ? area.getY() + 2.0f : area.getBottom() - 2.0f;
+        juce::Path trunk;
+        trunk.startNewSubPath (cx, y0);
+        if (roots)
+        {
+            trunk.cubicTo (cx - 3.0f, y0 + 8.0f, cx - 14.0f, y0 + 10.0f, cx - 24.0f, area.getBottom());
+            trunk.startNewSubPath (cx, y0 + 1.0f);
+            trunk.cubicTo (cx + 4.0f, y0 + 7.0f, cx + 15.0f, y0 + 10.0f, cx + 29.0f, area.getBottom());
+            trunk.startNewSubPath (cx - 2.0f, y0 + 2.0f);
+            trunk.cubicTo (cx - 10.0f, y0 + 8.0f, cx - 36.0f, y0 + 9.0f, cx - 48.0f, area.getBottom() - 1.0f);
+            trunk.startNewSubPath (cx + 2.0f, y0 + 2.0f);
+            trunk.cubicTo (cx + 12.0f, y0 + 8.0f, cx + 39.0f, y0 + 8.0f, cx + 51.0f, area.getBottom() - 1.0f);
+        }
+        else
+        {
+            trunk.cubicTo (cx + 2.0f, y0 - 18.0f, cx - 18.0f, y0 - 28.0f, cx - 22.0f, area.getY());
+            trunk.startNewSubPath (cx, y0 - 2.0f);
+            trunk.cubicTo (cx - 5.0f, y0 - 18.0f, cx + 16.0f, y0 - 28.0f, cx + 27.0f, area.getY() + 1.0f);
+            trunk.startNewSubPath (cx - 2.0f, y0 - 8.0f);
+            trunk.cubicTo (cx - 18.0f, y0 - 22.0f, cx - 34.0f, y0 - 20.0f, cx - 43.0f, y0 - 31.0f);
+            trunk.startNewSubPath (cx + 4.0f, y0 - 12.0f);
+            trunk.cubicTo (cx + 20.0f, y0 - 27.0f, cx + 35.0f, y0 - 23.0f, cx + 47.0f, y0 - 38.0f);
+        }
+        g.setColour (colour.withAlpha (roots ? 0.12f : 0.075f));
+        g.strokePath (trunk, juce::PathStrokeType (1.15f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (colour.withAlpha (roots ? 0.055f : 0.035f));
+        g.strokePath (trunk, juce::PathStrokeType (3.4f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.restoreState();
+    }
+
 }
 
 
@@ -1107,15 +1149,14 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     float rotaryEndAngle,
     juce::Slider& slider)
 {
-    juce::ignoreUnused (sliderPos);
+    // sliderPos is JUCE's normalized visual position (including skew); use it for the pointer and arc.
 
     const juce::Point<float> centre (static_cast<float> (x) + static_cast<float> (width) * 0.5f,
                                     static_cast<float> (y) + static_cast<float> (height) * 0.5f);
     const bool isCore = slider.getName() == "CORE MIX";
     const float radius = juce::jmin (isCore ? 66.0f : 37.0f,
         juce::jmin (static_cast<float> (width), static_cast<float> (height)) * 0.43f);
-    const float position = juce::jlimit (0.0f, 1.0f,
-        static_cast<float> (slider.valueToProportionOfLength (slider.getValue())));
+    const float position = juce::jlimit (0.0f, 1.0f, sliderPos);
     const float angle = rotaryStartAngle + position * (rotaryEndAngle - rotaryStartAngle);
 
     const bool bipolar = slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0;
@@ -1256,6 +1297,13 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
 
     if (isCore)
     {
+        // Concentric satin-steel medallion: a little more instrument-like, less toy-like.
+        g.setColour (juce::Colour (0xffc7e5e8).withAlpha (0.22f));
+        g.drawEllipse (centre.x - hubRadius + 5.0f, centre.y - hubRadius + 5.0f,
+                       hubRadius * 2.0f - 10.0f, hubRadius * 2.0f - 10.0f, 0.8f);
+        g.setColour (juce::Colour (0xff62dce0).withAlpha (0.22f));
+        g.drawEllipse (centre.x - hubRadius + 8.0f, centre.y - hubRadius + 8.0f,
+                       hubRadius * 2.0f - 16.0f, hubRadius * 2.0f - 16.0f, 0.65f);
         g.setColour (juce::Colour (0xffe6f4f4).withAlpha (0.96f));
         g.setFont (juce::FontOptions (18.0f, juce::Font::bold | juce::Font::italic));
         g.drawText ("CORE", juce::Rectangle<float> (centre.x - hubRadius + 2.0f,
@@ -2162,6 +2210,10 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
         g.drawHorizontalLine (y, 0.0f, bounds.getRight());
     }
 
+    // Barely-visible botanical engraving in the outer chassis margins.
+    drawRootEtching (g, { 1.0f, 82.0f, 14.0f, 250.0f }, juce::Colour (0xff6baeb4), false);
+    drawRootEtching (g, { 1485.0f, 596.0f, 14.0f, 260.0f }, juce::Colour (0xff6baeb4), false);
+
     // Main header rail.
     drawBrushedMetalPlate (g, { 16.0f, 12.0f, 1468.0f, 52.0f },
                            juce::Colour (0xff172733), juce::Colour (0xff050a11), 12.0f, false);
@@ -2223,6 +2275,8 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
                            juce::Colour (0xff18333b), juce::Colour (0xff050b12), 15.0f, false);
     drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff62dce0), 12.0f);
+    // Fine root engraving anchors the CORE section without competing with its control.
+    drawRootEtching (g, { 30.0f, 245.0f, 162.0f, 39.0f }, juce::Colour (0xff62dce0), true);
     g.setColour (juce::Colour (0xffa7dce0).withAlpha (0.16f));
     g.drawLine (35.0f, 251.0f, 187.0f, 251.0f, 0.8f);
     g.setColour (textDeckSoft.withAlpha (0.96f));
