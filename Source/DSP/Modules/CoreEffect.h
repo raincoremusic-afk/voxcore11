@@ -98,11 +98,11 @@ public:
                 // A restrained soft clipper adds audible density without hard clipping.
                 const float harmonic = std::tanh (input * 2.0f);
 
-                // Parallel wet blend: 70% body, 20% modulated chorus, 7% room, 3% harmonics.
-                const float wet = input * 0.70f
-                                + chorusSample * 0.20f
-                                + roomSample * 0.07f
-                                + harmonic * 0.03f;
+                // Fully wet texture: stereo chorus is the body, short room adds depth,
+                // and a small harmonic layer restores presence without hard clipping.
+                const float wet = chorusSample * 0.55f
+                                + roomSample * 0.30f
+                                + harmonic * 0.15f;
                 data[i] = input + (wet - input) * mix;
 
                 cWrite = (cWrite + 1) % cSize;
