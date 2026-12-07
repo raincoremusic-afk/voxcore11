@@ -265,6 +265,8 @@ private:
     juce::Label deEsserSFrequencyLabel;
     juce::Label deEsserSThresholdLabel;
     juce::Label deEsserSRangeLabel;
+    juce::Label deEsserDryWetLabel;
+    juce::Slider deEsserDryWetSlider;
     juce::Slider deEsserShFrequencySlider;
     juce::Slider deEsserShThresholdSlider;
     juce::Slider deEsserShRangeSlider;
@@ -344,6 +346,7 @@ private:
     std::unique_ptr<SliderAttachment> deEsserSFrequencyAttachment;
     std::unique_ptr<SliderAttachment> deEsserSThresholdAttachment;
     std::unique_ptr<SliderAttachment> deEsserSRangeAttachment;
+    std::unique_ptr<SliderAttachment> deEsserDryWetAttachment;
 
     std::unique_ptr<SliderAttachment> fetInputAttachment;
     std::unique_ptr<SliderAttachment> fetAttackAttachment;
