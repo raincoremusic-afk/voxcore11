@@ -7,16 +7,16 @@
 namespace
 {
     // Restrained cold-metal palette: one clear cyan identity with steel-blue support tones.
-    const juce::Colour accent       (0xff59c4cf);
+    const juce::Colour accent       (0xff58e4eb);
     const juce::Colour lowCutAccent (0xff78aab7);
-    const juce::Colour accentDim    (0xff214f59);
+    const juce::Colour accentDim    (0xff17616b);
     const juce::Colour textMain     (0xffe2e9ed);
     const juce::Colour textSoft     (0xffb3c1c9);
     const juce::Colour textMuted    (0xff81939e);
     const juce::Colour textOnDeck   (0xffc5d0d6);
     const juce::Colour textDeckSoft (0xff7c8b95);
-    const juce::Colour inputTrace   (0xff8199ab);
-    const juce::Colour outputTrace  (0xff59c4cf);
+    const juce::Colour inputTrace   (0xff54b9d5);
+    const juce::Colour outputTrace  (0xff65f1e5);
     // Suppressor reduction uses a cool violet trace, clearly separated from IN/OUT cyan.
     const juce::Colour reductionTrace (0xffb58cff);
     const juce::Colour suppressorAccent (0xffa98aff);
@@ -240,6 +240,15 @@ namespace
         // Fine inner groove creates a tactile step around the centre cap.
         g.setColour (juce::Colour (0xff02070b).withAlpha (0.78f));
         g.drawEllipse (face.reduced (5.0f), 0.9f);
+    }
+
+    // Neon edge treatment used sparingly on the main control cards.
+    void drawNeonFrame (juce::Graphics& g, juce::Rectangle<float> area,
+                        juce::Colour colour, float intensity = 1.0f)
+    {
+        juce::Path frame;
+        frame.addRoundedRectangle (area.reduced (1.0f), 12.0f);
+        strokeNeonPath (g, frame, colour.withAlpha (0.72f * intensity), 0.9f);
     }
 
     // Cold neon schematic of a vacuum tube. The selected mode receives a brighter halo.
@@ -1097,14 +1106,15 @@ void VOX_COREAudioProcessorEditor::GlowLabelLookAndFeel::drawLabel (
 {
     auto textArea = label.getBorderSize().subtractedFrom (label.getLocalBounds());
     const auto base = label.findColour (juce::Label::textColourId);
-    const auto glow = juce::Colour (0xff62dce0).withAlpha (0.18f);
+    const auto glow = juce::Colour (0xff62eaf0).withAlpha (0.28f);
 
     if (label.isEnabled())
     {
         g.setFont (label.getFont());
         g.setColour (glow);
-        for (const auto offset : { juce::Point<int> (-1, 0), juce::Point<int> (1, 0),
-                                   juce::Point<int> (0, -1), juce::Point<int> (0, 1) })
+        for (const auto offset : { juce::Point<int> (-2, 0), juce::Point<int> (2, 0),
+                                   juce::Point<int> (0, -2), juce::Point<int> (0, 2),
+                                   juce::Point<int> (-1, -1), juce::Point<int> (1, 1) })
             g.drawFittedText (label.getText(), textArea.translated (offset.x, offset.y),
                               label.getJustificationType(), 1);
     }
@@ -1205,9 +1215,9 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     if (std::abs (activeEnd - activeStart) > 0.0008f)
     {
         drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
-                     activeColour.withAlpha (0.10f), 13.0f);
+                     activeColour.withAlpha (0.16f), 17.0f);
         drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
-                     activeColour.withAlpha (0.24f), 7.0f);
+                     activeColour.withAlpha (0.32f), 9.0f);
         drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
                      activeColour, 2.8f);
     }
@@ -1313,16 +1323,16 @@ void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
     {
         const auto centre = r.getCentre();
         const float radius = juce::jmin (r.getWidth(), r.getHeight()) * 0.43f;
-        const auto glow = juce::Colour (0xff59e6e2);
+        const auto glow = juce::Colour (0xff62fff0);
         const float intensity = on ? 1.0f : 0.12f;
 
         // A soft radial bloom makes the core appear to ignite when switched on.
-        juce::ColourGradient bloom (glow.withAlpha (0.30f * intensity),
+        juce::ColourGradient bloom (glow.withAlpha (0.42f * intensity),
                                     centre.x, centre.y,
                                     glow.withAlpha (0.0f),
                                     centre.x, centre.y + radius * 1.75f, true);
         g.setGradientFill (bloom);
-        g.fillEllipse (r.expanded (r.getWidth() * 0.12f));
+        g.fillEllipse (r.expanded (r.getWidth() * 0.19f));
 
         // Machined outer ring and illuminated 270-degree scale.
         g.setColour (juce::Colour (0xff01060a).withAlpha (0.95f));
@@ -1333,6 +1343,8 @@ void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
                                   centre.x + radius, centre.y + radius, false);
         g.setGradientFill (rim);
         g.fillEllipse (r.reduced (r.getWidth() * 0.045f));
+        g.setColour (glow.withAlpha (on ? 0.22f : 0.07f));
+        g.drawEllipse (r.expanded (r.getWidth() * 0.035f), on ? 9.0f : 4.0f);
         g.setColour (glow.withAlpha (on ? 0.95f : 0.22f));
         g.drawEllipse (r.reduced (r.getWidth() * 0.055f), on ? 1.8f : 1.0f);
 
@@ -2358,7 +2370,13 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     // Main header rail.
     drawBrushedMetalPlate (g, { 16.0f, 12.0f, 1468.0f, 52.0f },
                            juce::Colour (0xff172733), juce::Colour (0xff050a11), 12.0f, false);
-    g.setColour (juce::Colour (0xffa1d9e6).withAlpha (0.14f));
+    juce::Path headerEnergy;
+    headerEnergy.startNewSubPath (24.0f, 54.0f);
+    headerEnergy.cubicTo (220.0f, 48.0f, 280.0f, 62.0f, 420.0f, 54.0f);
+    headerEnergy.cubicTo (620.0f, 42.0f, 760.0f, 62.0f, 930.0f, 53.0f);
+    headerEnergy.cubicTo (1120.0f, 44.0f, 1280.0f, 60.0f, 1470.0f, 52.0f);
+    strokeNeonPath (g, headerEnergy, juce::Colour (0xff36dce8).withAlpha (0.48f), 0.65f);
+    g.setColour (juce::Colour (0xffa1d9e6).withAlpha (0.18f));
     g.drawLine (28.0f, 57.0f, 1470.0f, 57.0f, 0.8f);
     g.setColour (accent.withAlpha (0.75f));
     g.fillRoundedRectangle (28.0f, 57.0f, 118.0f, 1.8f, 0.9f);
@@ -2393,6 +2411,8 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
                                juce::Colour (0xff17242e), juce::Colour (0xff03070d), 13.0f, false);
         drawControlDeck (g, { card.x + 1.5f, cardY + 1.5f, card.w - 3.0f, 50.0f },
                          card.colour, 11.0f);
+        drawNeonFrame (g, { card.x + 1.0f, cardY + 1.0f, card.w - 2.0f, cardH - 2.0f },
+                       card.colour, 0.30f);
         g.setColour (card.colour.withAlpha (0.62f * moduleVisualFade[static_cast<size_t> (card.fadeIndex)]));
         g.fillRoundedRectangle (card.x + 14.0f, cardY + 48.0f, 40.0f, 1.8f, 0.9f);
         const float darken = 0.48f * (1.0f - moduleVisualFade[static_cast<size_t> (card.fadeIndex)]);
