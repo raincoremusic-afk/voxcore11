@@ -1845,7 +1845,9 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     configureKnob (mouthClickSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
     configureKnob (mouthBreathSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
     mouthClickSlider.setColour (juce::Slider::rotarySliderFillColourId, accent);
+    mouthClickSlider.setTooltip ("Mouth De-Click: reduce sharp lip and mouth transients.");
     mouthBreathSlider.setColour (juce::Slider::rotarySliderFillColourId, accent);
+    mouthBreathSlider.setTooltip ("De-Breathe: reduce breath noise while retaining the vocal body.");
 
     configureKnob (lowCutFrequencySlider, 20.0, 300.0, 1.0, "Hz", 0, 80.0);
     lowCutFrequencySlider.setSkewFactorFromMidPoint (80.0);
