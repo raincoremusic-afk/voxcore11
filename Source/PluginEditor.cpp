@@ -1538,6 +1538,10 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (lowCutEnableButton);
     addAndMakeVisible (lowCutSlopeBox);
 
+    // CORE is a real, host-automatable power control in the dedicated final-stage tile.
+    coreEnableButton.setTooltip ("Enable or bypass the CORE ambience and harmonic layer");
+    addAndMakeVisible (coreEnableButton);
+
     setupControlLabel (lowBandLabel);
     setupControlLabel (midBandLabel);
     setupControlLabel (highBandLabel);
@@ -1978,6 +1982,7 @@ void VOX_COREAudioProcessorEditor::timerCallback()
     equalizerEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[3]);
     saturationEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[4]);
     transientEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[5]);
+    coreEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[6]);
 
     if (needsRepaint)
         repaint();
@@ -2162,10 +2167,7 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawLine (28.0f, 57.0f, 1470.0f, 57.0f, 0.8f);
     g.setColour (accent.withAlpha (0.75f));
     g.fillRoundedRectangle (28.0f, 57.0f, 118.0f, 1.8f, 0.9f);
-    g.setColour (textSoft);
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    g.drawText ("VOCAL PROCESSOR  /  MODULAR SIGNAL CHAIN", 214, 27, 420, 20,
-                juce::Justification::centredLeft);
+    // Keep the header intentionally quiet: the product name is the only headline.
 
     // Shared live analyzer: signal, Suppressor reduction, De-Esser thresholds and EQ curve.
     drawBrushedMetalPlate (g, { 16.0f, 74.0f, 1468.0f, 198.0f },
@@ -2212,21 +2214,15 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     title (1000.0f, 216.0f, "SATURATION", 4);
     title (1224.0f, 260.0f, "TRANSIENT SHAPER", 5);
 
-    // Dedicated CORE instrument in the upper-left corner, visually separated from the chain.
+    // Dedicated CORE stage: understated, centred and visually consistent with the chain.
     drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
-                           juce::Colour (0xff18333b), juce::Colour (0xff050b12), 15.0f, false);
+                           juce::Colour (0xff14252d), juce::Colour (0xff050b12), 15.0f, false);
     drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff62dce0), 12.0f);
-    g.setColour (juce::Colour (0xffa7dce0).withAlpha (0.16f));
-    g.drawLine (35.0f, 251.0f, 187.0f, 251.0f, 0.8f);
-    g.setColour (textDeckSoft.withAlpha (0.96f));
-    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.drawText ("CORE PROCESSING", 34, 256, 154, 15, juce::Justification::centred);
-    g.setColour (juce::Colour (0xff62dce0).withAlpha (0.72f));
-    g.fillEllipse (91.0f, 275.0f, 5.0f, 5.0f);
-    g.setColour (textMuted.withAlpha (0.92f));
-    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
-    g.drawText ("CHORUS  /  ROOM  /  HARMONICS", 25, 281, 172, 10,
-                juce::Justification::centred);
+    g.setColour (textMain);
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+    g.drawText ("CORE", 34, 91, 154, 24, juce::Justification::centred);
+    g.setColour (juce::Colour (0xff62dce0).withAlpha (0.32f));
+    g.fillRoundedRectangle (77.0f, 124.0f, 68.0f, 1.4f, 0.7f);
 
     // Suppressor: enabled band selectors and clear LOW / MID / HIGH / SENS controls.
     for (int i = 0; i < 3; ++i)
@@ -2291,13 +2287,9 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("LOW BAND", 1244, 348, 100, 18, juce::Justification::centredLeft);
     g.drawText ("HIGH BAND", 1244, 600, 110, 18, juce::Justification::centredLeft);
 
-    // A thin signal-flow line visually connects all six processing blocks.
-    g.setColour (accent.withAlpha (0.26f));
-    g.drawLine (24.0f, 876.0f, 1476.0f, 876.0f, 1.0f);
-    g.setColour (textMuted);
-    g.setFont (juce::FontOptions (9.5f));
-    g.drawText ("LOW CUT  >  SUPPRESSOR  >  DE-ESSER  >  FET COMP  >  EQ  >  SATURATION  >  TRANSIENT  >  CORE",
-                28, 878, 1440, 14, juce::Justification::centredLeft);
+    // A quiet signal-flow hairline closes the control surface without a redundant text footer.
+    g.setColour (accent.withAlpha (0.18f));
+    g.drawLine (24.0f, 876.0f, 1476.0f, 876.0f, 0.8f);
 }
 
 
@@ -2324,7 +2316,7 @@ void VOX_COREAudioProcessorEditor::resized()
     equalizerEnableButton.setBounds (946, 296, 36, 27);
     saturationEnableButton.setBounds (1164, 296, 36, 27);
     transientEnableButton.setBounds (1440, 296, 36, 27);
-    coreEnableButton.setBounds (76, 158, 70, 36);
+    coreEnableButton.setBounds (82, 157, 58, 58);
 
     // Suppressor band toggles and four balanced controls.
     lowBandButton.setBounds (32, 351, 52, 23);
