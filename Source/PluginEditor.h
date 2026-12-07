@@ -136,6 +136,12 @@ private:
                                juce::Slider& slider) override;
     };
 
+    class GlowLabelLookAndFeel final : public juce::LookAndFeel_V4
+    {
+    public:
+        void drawLabel (juce::Graphics& g, juce::Label& label) override;
+    };
+
     class ModuleNavButton final : public juce::TextButton
     {
     public:
@@ -206,6 +212,7 @@ private:
     SpectrumDisplay spectrumDisplay;
     CompressorMeter compressorMeter;
     KnobLookAndFeel knobLookAndFeel;
+    GlowLabelLookAndFeel glowLabelLookAndFeel;
 
     Page currentPage = Page::suppressor;
     std::array<float, 7> moduleVisualFade { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f };
