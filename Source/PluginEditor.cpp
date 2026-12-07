@@ -64,6 +64,70 @@ namespace
         g.drawRoundedRectangle (area.reduced (0.5f), radius, 0.8f);
     }
 
+    // Shared monochrome drawing primitives used by the spectrum and rotary controls.
+    void strokeNeonPath (juce::Graphics& g, const juce::Path& path,
+                         juce::Colour colour, float thickness)
+    {
+        g.setColour (colour.withAlpha (0.10f));
+        g.strokePath (path, juce::PathStrokeType (thickness * 4.0f,
+                                                  juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+        g.setColour (colour.withAlpha (0.22f));
+        g.strokePath (path, juce::PathStrokeType (thickness * 2.0f,
+                                                  juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+        g.setColour (colour);
+        g.strokePath (path, juce::PathStrokeType (thickness,
+                                                  juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+    }
+
+    void drawKnobArc (juce::Graphics& g, juce::Point<float> centre,
+                      float radius, float startAngle, float endAngle,
+                      juce::Colour colour, float thickness)
+    {
+        if (radius <= 0.0f || std::abs (endAngle - startAngle) < 0.0001f)
+            return;
+
+        juce::Path arc;
+        arc.addCentredArc (centre.x, centre.y, radius, radius, 0.0f,
+                           startAngle, endAngle, true);
+        g.setColour (colour);
+        g.strokePath (arc, juce::PathStrokeType (thickness,
+                                                  juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+    }
+
+    void drawMetalKnobFace (juce::Graphics& g, juce::Rectangle<float> bounds)
+    {
+        if (bounds.isEmpty())
+            return;
+
+        const auto face = bounds.reduced (2.0f);
+        const auto centre = face.getCentre();
+        g.setColour (juce::Colour (0xff000000).withAlpha (0.72f));
+        g.fillEllipse (face.translated (0.0f, 3.0f));
+
+        juce::ColourGradient body (juce::Colour (0xff555555),
+                                   face.getX(), face.getY(),
+                                   juce::Colour (0xff101010),
+                                   face.getRight(), face.getBottom(), false);
+        g.setGradientFill (body);
+        g.fillEllipse (face);
+
+        juce::ColourGradient reflection (juce::Colour (0xffeeeeee).withAlpha (0.12f),
+                                        centre.x, face.getY(),
+                                        juce::Colour (0xffeeeeee).withAlpha (0.0f),
+                                        centre.x, centre.y, false);
+        g.setGradientFill (reflection);
+        g.fillEllipse (face.reduced (2.0f));
+
+        g.setColour (juce::Colour (0xffbdbdbd).withAlpha (0.32f));
+        g.drawEllipse (face.reduced (0.6f), 0.9f);
+        g.setColour (juce::Colour (0xff050505).withAlpha (0.72f));
+        g.drawEllipse (face.reduced (3.0f), 1.0f);
+    }
+
     void drawTubeIllustration (juce::Graphics& g, juce::Rectangle<float> area,
                                juce::Colour glowColour, bool selected)
     {
