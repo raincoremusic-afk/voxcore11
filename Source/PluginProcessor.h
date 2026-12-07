@@ -144,6 +144,7 @@ private:
     std::atomic<float>* deEsserSFrequencyParameter = nullptr;
     std::atomic<float>* deEsserSThresholdParameter = nullptr;
     std::atomic<float>* deEsserSRangeParameter = nullptr;
+    std::atomic<float>* deEsserDryWetParameter = nullptr;
 
     std::atomic<float>* fetEnabledParameter = nullptr;
     std::atomic<float>* fetInputParameter = nullptr;
