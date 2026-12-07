@@ -251,11 +251,8 @@ namespace
         g.reduceClipRegion (area.reduced (10.0f).toNearestInt());
         const float cx = area.getCentreX();
         const float cy = area.getCentreY() - 3.0f;
-        // Fit the tube's real silhouette (106 x 224 units), not the oversized glow.
-        // A single uniform scale preserves the glass envelope and base proportions.
-        const float scale = juce::jmax (0.01f, juce::jmin (0.70f,
-            juce::jmin ((area.getWidth() - 20.0f) / 106.0f,
-                        (area.getHeight() - 20.0f) / 224.0f)));
+        const float scale = juce::jmin (0.70f, juce::jmin ((area.getWidth() - 44.0f) / 280.0f,
+                                                           (area.getHeight() - 48.0f) / 244.0f));
         g.addTransform (juce::AffineTransform (scale, 0.0f, cx * (1.0f - scale),
                                                 0.0f, scale, cy * (1.0f - scale)));
         const float intensity = selected ? 1.0f : 0.40f;
@@ -325,11 +322,8 @@ namespace
         g.reduceClipRegion (area.toNearestInt());
         const float cx = area.getCentreX();
         const float cy = area.getCentreY() + 2.0f;
-        // Fit the cassette shell itself (264 x 190 units); the halo is clipped separately.
-        // Uniform scaling prevents the reels/window from becoming wider or taller than designed.
-        const float scale = juce::jmax (0.01f, juce::jmin (0.70f,
-            juce::jmin ((area.getWidth() - 16.0f) / 264.0f,
-                        (area.getHeight() - 24.0f) / 190.0f)));
+        const float scale = juce::jmin (0.70f, juce::jmin ((area.getWidth() - 44.0f) / 312.0f,
+                                                           (area.getHeight() - 44.0f) / 240.0f));
         g.addTransform (juce::AffineTransform (scale, 0.0f, cx * (1.0f - scale),
                                                 0.0f, scale, cy * (1.0f - scale)));
         const float intensity = selected ? 1.0f : 0.42f;
@@ -1053,17 +1047,14 @@ void CompressorMeter::paint (juce::Graphics& g)
                 juce::Rectangle<float> (face.getRight() - 76.0f, face.getY() + 4.0f, 66.0f, 20.0f),
                 juce::Justification::centredRight);
 
-    // Keep the analog meter geometry responsive to its actual component bounds.
-    // The arc is intentionally a wide instrument dial, but its vertical radius is
-    // derived from the available height and clamped so it never collides with labels/bars.
     const float top = face.getY() + 28.0f;
-    const float levelAreaHeight = juce::jlimit (28.0f, 38.0f, face.getHeight() * 0.17f);
+    const float levelAreaHeight = 34.0f;
     const float dialBottom = face.getBottom() - levelAreaHeight - 8.0f;
-    const float dialHeight = juce::jmax (48.0f, dialBottom - top);
+    const float dialHeight = juce::jmax (54.0f, dialBottom - top);
     const float centreX = face.getCentreX();
     const float pivotY = dialBottom - 4.0f;
-    const float radiusX = juce::jmin (face.getWidth() * 0.425f, face.getWidth() * 0.5f - 18.0f);
-    const float radiusY = juce::jmin (dialHeight * 0.77f, dialHeight - 8.0f);
+    const float radiusX = face.getWidth() * 0.425f;
+    const float radiusY = dialHeight * 0.77f;
     const float startAngle = juce::MathConstants<float>::pi * (200.0f / 180.0f);
     const float endAngle = juce::MathConstants<float>::pi * (340.0f / 180.0f);
 
@@ -2288,10 +2279,8 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
                            juce::Colour (0xff18333b), juce::Colour (0xff050b12), 15.0f, false);
     drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff62dce0), 12.0f);
-    // Fine roots below the dial and faint branch silhouettes along its sides.
+    // Fine root engraving anchors the CORE section without competing with its control.
     drawRootEtching (g, { 30.0f, 245.0f, 162.0f, 39.0f }, juce::Colour (0xff62dce0), true);
-    drawRootEtching (g, { 20.0f, 116.0f, 25.0f, 126.0f }, juce::Colour (0xff62dce0), false);
-    drawRootEtching (g, { 178.0f, 116.0f, 24.0f, 126.0f }, juce::Colour (0xff62dce0), false);
     g.setColour (juce::Colour (0xffa7dce0).withAlpha (0.16f));
     g.drawLine (35.0f, 251.0f, 187.0f, 251.0f, 0.8f);
     g.setColour (textDeckSoft.withAlpha (0.96f));
