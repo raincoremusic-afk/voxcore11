@@ -1676,6 +1676,19 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (lowCutEnableButton);
     addAndMakeVisible (lowCutSlopeBox);
 
+    // Mouth cleanup: two independent controls and an adaptive Learn action.
+    mouthClickLabel.setText ("MOUTH", juce::dontSendNotification);
+    mouthBreathLabel.setText ("BREATH", juce::dontSendNotification);
+    setupControlLabel (mouthClickLabel);
+    setupControlLabel (mouthBreathLabel);
+    mouthLearnButton.setTooltip ("Analyse the incoming vocal for 3 seconds and adapt click / breath detection.");
+    mouthLearnButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff173b43));
+    mouthLearnButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff28616a));
+    mouthLearnButton.setColour (juce::TextButton::textColourOffId, juce::Colour (0xffc7f5f2));
+    mouthLearnButton.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+    mouthLearnButton.onClick = [this] { audioProcessor.requestMouthLearn(); };
+    addAndMakeVisible (mouthLearnButton);
+
     // CORE is a real, host-automatable power control in the dedicated final-stage tile.
     coreEnableButton.setAsCoreKnob();
     coreEnableButton.setTooltip ("Ignite or bypass the CORE ambience and harmonic layer");
@@ -1829,6 +1842,11 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (ratio12Button);
     addAndMakeVisible (ratio20Button);
 
+    configureKnob (mouthClickSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
+    configureKnob (mouthBreathSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
+    mouthClickSlider.setColour (juce::Slider::rotarySliderFillColourId, accent);
+    mouthBreathSlider.setColour (juce::Slider::rotarySliderFillColourId, accent);
+
     configureKnob (lowCutFrequencySlider, 20.0, 300.0, 1.0, "Hz", 0, 80.0);
     lowCutFrequencySlider.setSkewFactorFromMidPoint (80.0);
     lowCutFrequencySlider.setColour (juce::Slider::rotarySliderFillColourId, accent);
@@ -1921,6 +1939,9 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     transientCrossoverSlider.setDoubleClickReturnValue (true, 250.0);
 
     auto& parameters = audioProcessor.getParameters();
+
+    mouthClickAttachment = std::make_unique<SliderAttachment> (parameters, "mouthClickAmount", mouthClickSlider);
+    mouthBreathAttachment = std::make_unique<SliderAttachment> (parameters, "mouthBreathAmount", mouthBreathSlider);
 
     lowCutFrequencyAttachment = std::make_unique<SliderAttachment> (
         parameters, "lowCutFrequency", lowCutFrequencySlider);
@@ -2093,6 +2114,9 @@ VOX_COREAudioProcessorEditor::~VOX_COREAudioProcessorEditor()
 
 void VOX_COREAudioProcessorEditor::timerCallback()
 {
+    const auto learnText = audioProcessor.isMouthLearning() ? "LEARNING..." : "LEARN";
+    if (mouthLearnButton.getButtonText() != learnText)
+        mouthLearnButton.setButtonText (learnText);
     static constexpr const char* parameterIDs[] = {
         "resonanceEnabled", "deEsserEnabled", "fetEnabled",
         "analogEqEnabled", "saturationEnabled", "transientEnabled", "coreEnabled"
@@ -2338,6 +2362,14 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     g.fillRoundedRectangle (28.0f, 57.0f, 118.0f, 1.8f, 0.9f);
     // Keep the header intentionally quiet: the product name is the only headline.
 
+    // Compact adaptive Mouth Cleanup tile sits before the shared analyzer.
+    drawBrushedMetalPlate (g, { 220.0f, 74.0f, 200.0f, 218.0f },
+                           juce::Colour (0xff14212c), juce::Colour (0xff03080f), 12.0f, false);
+    drawControlDeck (g, { 224.0f, 78.0f, 192.0f, 210.0f }, juce::Colour (0xff59c4cf), 10.0f);
+    g.setColour (juce::Colour (0xffb7dce0));
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("MOUTH CLEANUP", 232, 83, 176, 18, juce::Justification::centred);
+
     // Shared live analyzer: signal, Suppressor reduction, De-Esser thresholds and EQ curve.
     drawBrushedMetalPlate (g, { 16.0f, 74.0f, 1468.0f, 198.0f },
                            juce::Colour (0xff14212c), juce::Colour (0xff03080f), 12.0f, false);
@@ -2490,7 +2522,13 @@ void VOX_COREAudioProcessorEditor::resized()
         tab->setBounds (0, 0, 0, 0);
 
     // One analyzer reader feeds a unified full-range display with all module overlays.
-    spectrumDisplay.setBounds (220, 74, 1264, 218);
+    spectrumDisplay.setBounds (430, 74, 1054, 218);
+
+    mouthClickLabel.setBounds (228, 105, 88, 16);
+    mouthBreathLabel.setBounds (324, 105, 88, 16);
+    mouthClickSlider.setBounds (226, 118, 92, 116);
+    mouthBreathSlider.setBounds (322, 118, 92, 116);
+    mouthLearnButton.setBounds (270, 250, 100, 28);
 
     // Power switches align in the module title bars.
     suppressorEnableButton.setBounds (184, 296, 36, 27);
