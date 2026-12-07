@@ -89,6 +89,7 @@ VOX_COREAudioProcessor::VOX_COREAudioProcessor()
     deEsserSFrequencyParameter = parameters.getRawParameterValue ("deEsserSFrequency");
     deEsserSThresholdParameter = parameters.getRawParameterValue ("deEsserSThreshold");
     deEsserSRangeParameter = parameters.getRawParameterValue ("deEsserSRange");
+    deEsserDryWetParameter = parameters.getRawParameterValue ("deEsserDryWet");
 
     fetEnabledParameter = parameters.getRawParameterValue ("fetEnabled");
     fetInputParameter = parameters.getRawParameterValue ("fetInput");
@@ -200,6 +201,9 @@ VOX_COREAudioProcessor::createParameterLayout()
     layout.add (std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "deEsserSRange", 1 }, "De-Esser S Range",
         juce::NormalisableRange<float> (0.0f, 18.0f, 0.1f), 0.0f));
+    layout.add (std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "deEsserDryWet", 1 }, "De-Esser Dry Wet",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f));
 
     layout.add (std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "fetEnabled", 1 }, "FET Compressor Enabled", true));
@@ -499,7 +503,8 @@ void VOX_COREAudioProcessor::processBlock (
             loadFloat (deEsserShRangeParameter, 0.0f),
             loadFloat (deEsserSFrequencyParameter, 7000.0f),
             loadFloat (deEsserSThresholdParameter, -32.0f),
-            loadFloat (deEsserSRangeParameter, 0.0f));
+            loadFloat (deEsserSRangeParameter, 0.0f),
+            loadFloat (deEsserDryWetParameter, 100.0f));
     }
 
     if (fetCompressor != nullptr)
