@@ -272,7 +272,7 @@ namespace
         g.reduceClipRegion (area.reduced (10.0f).toNearestInt());
         const float cx = area.getCentreX();
         const float cy = area.getCentreY() - 3.0f;
-        const float scale = juce::jlimit (0.30f, 0.48f, (area.getHeight() - 22.0f) / 224.0f);
+        const float scale = juce::jlimit (0.30f, 0.42f, (area.getHeight() - 34.0f) / 224.0f);
         g.addTransform (juce::AffineTransform (scale, 0.0f, cx * (1.0f - scale),
                                                 0.0f, scale, cy * (1.0f - scale)));
         const float intensity = selected ? 1.0f : 0.40f;
