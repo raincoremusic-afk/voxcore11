@@ -1719,6 +1719,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (equalizerEnableButton);
     addAndMakeVisible (saturationEnableButton);
     addAndMakeVisible (transientEnableButton);
+    coreEnableButton.setTooltip ("CORE ON/OFF: chorus, short room and harmonic enhancement");
+    addAndMakeVisible (coreEnableButton);
     coreMixLabel.setText ("CORE MIX", juce::dontSendNotification);
     setupFetLabel (coreMixLabel);
     configureKnob (coreMixSlider, 0.0, 1.0, 0.01, "%", 0, 0.0);
@@ -1917,6 +1919,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
         parameters, "transientEnabled", transientEnableButton);
     coreMixAttachment = std::make_unique<SliderAttachment> (
         parameters, "coreMix", coreMixSlider);
+    coreEnableAttachment = std::make_unique<ButtonAttachment> (
+        parameters, "coreEnabled", coreEnableButton);
 
     tubeModeAttachment = std::make_unique<ButtonAttachment> (
         parameters, "saturationTube", tubeModeButton);
@@ -2385,6 +2389,7 @@ void VOX_COREAudioProcessorEditor::resized()
     equalizerEnableButton.setBounds (946, 296, 36, 27);
     saturationEnableButton.setBounds (1164, 296, 36, 27);
     transientEnableButton.setBounds (1440, 296, 36, 27);
+    coreEnableButton.setBounds (157, 76, 34, 24);
     coreMixSlider.setBounds (36, 92, 150, 150);
     coreMixLabel.setBounds (0, 0, 0, 0);
 
