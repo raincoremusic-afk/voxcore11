@@ -1635,7 +1635,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
       spectrumDisplay (processor),
       compressorMeter (processor)
 {
-    setSize (1200, 760);
+    setSize (1120, 700);
     setResizable (false, false);
     startTimerHz (30);
 
@@ -2323,58 +2323,57 @@ void VOX_COREAudioProcessorEditor::showPage (Page page)
 void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    const juce::Colour bgTop (0xff080d15);
-    const juce::Colour bgBottom (0xff02050a);
-    juce::ColourGradient background (bgTop, 0.0f, 0.0f, bgBottom,
-                                     bounds.getRight(), bounds.getBottom(), false);
+    juce::ColourGradient background (juce::Colour (0xff080d14), 0.0f, 0.0f,
+                                     juce::Colour (0xff020509), bounds.getRight(),
+                                     bounds.getBottom(), false);
     g.setGradientFill (background);
     g.fillAll();
 
-    // Restrained Dark Futurism: deep graphite, thin technical lines, controlled cyan light.
-    g.setColour (juce::Colour (0xff45cbd5).withAlpha (0.035f));
-    for (int x = 18; x < getWidth(); x += 48)
-        g.drawVerticalLine (x, 74.0f, 738.0f);
-    g.setColour (juce::Colour (0xff8aa4b4).withAlpha (0.025f));
-    for (int y = 78; y < getHeight(); y += 24)
-        g.drawHorizontalLine (y, 18.0f, bounds.getRight() - 18.0f);
+    // Subtle structural grid, intentionally low contrast.
+    g.setColour (juce::Colour (0xff6ba5b2).withAlpha (0.025f));
+    for (int x = 16; x < getWidth(); x += 40)
+        g.drawVerticalLine (x, 58.0f, 688.0f);
 
-    drawBrushedMetalPlate (g, { 16.0f, 12.0f, 1168.0f, 48.0f },
-                           juce::Colour (0xff1a2934), juce::Colour (0xff070c13), 10.0f, false);
-    g.setColour (juce::Colour (0xff6e8795));
+    drawBrushedMetalPlate (g, { 12.0f, 8.0f, 1096.0f, 40.0f },
+                           juce::Colour (0xff192630), juce::Colour (0xff080e14), 8.0f, false);
+    g.setColour (juce::Colour (0xffe1e9ed));
+    g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
+    g.drawText ("VOX CORE", 24, 13, 160, 28, juce::Justification::centredLeft);
+    g.setColour (juce::Colour (0xff748b98));
+    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+    g.drawText ("VOCAL PROCESSING", 188, 17, 180, 20, juce::Justification::centredLeft);
+    g.setColour (accent.withAlpha (0.75f));
+    g.fillRoundedRectangle (1082.0f, 27.0f, 10.0f, 2.0f, 1.0f);
+
+    // Compact utility strip: CORE, Mouth Cleanup and analyzer share one baseline.
+    drawBrushedMetalPlate (g, { 12.0f, 56.0f, 132.0f, 146.0f },
+                           juce::Colour (0xff17232d), juce::Colour (0xff050a10), 9.0f, false);
+    g.setColour (juce::Colour (0xffe5edf0));
     g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.drawText ("VOCAL PROCESSING SYSTEM", 230, 25, 230, 18, juce::Justification::centredLeft);
-    g.setColour (accent.withAlpha (0.72f));
-    g.fillRoundedRectangle (1122.0f, 32.0f, 12.0f, 2.0f, 1.0f);
-
-    // Persistent top row: CORE intensity, Mouth Cleanup and the live spectrum.
-    drawBrushedMetalPlate (g, { 16.0f, 72.0f, 160.0f, 198.0f },
-                           juce::Colour (0xff14212c), juce::Colour (0xff03080e), 12.0f, false);
-    drawControlDeck (g, { 20.0f, 76.0f, 152.0f, 190.0f },
-                     juce::Colour (0xffd38b57), 10.0f);
-    g.setColour (juce::Colour (0xffe6edf0));
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.drawText ("CORE / IGNITION", 28, 82, 136, 18, juce::Justification::centred);
+    g.drawText ("CORE", 20, 62, 116, 16, juce::Justification::centred);
     const float coreAmount = static_cast<float> (coreMixSlider.getValue()) * 0.01f;
     const auto heat = coreHeatColour (coreAmount);
-    g.setColour (heat.withAlpha (0.35f + 0.60f * coreAmount));
-    g.fillRoundedRectangle (56.0f, 250.0f, 80.0f, 1.5f, 0.75f);
+    g.setColour (heat.withAlpha (0.25f + 0.65f * coreAmount));
+    g.fillRoundedRectangle (34.0f, 190.0f, 88.0f, 1.5f, 0.75f);
 
-    drawBrushedMetalPlate (g, { 184.0f, 72.0f, 190.0f, 198.0f },
-                           juce::Colour (0xff14212c), juce::Colour (0xff03080e), 12.0f, false);
-    drawControlDeck (g, { 188.0f, 76.0f, 182.0f, 190.0f },
-                     juce::Colour (0xff59c4cf), 10.0f);
+    drawBrushedMetalPlate (g, { 152.0f, 56.0f, 204.0f, 146.0f },
+                           juce::Colour (0xff17232d), juce::Colour (0xff050a10), 9.0f, false);
     g.setColour (juce::Colour (0xffd5e0e5));
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.drawText ("MOUTH CLEANUP", 196, 82, 166, 18, juce::Justification::centred);
+    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+    g.drawText ("MOUTH CLEANUP", 160, 62, 188, 16, juce::Justification::centred);
 
-    drawBrushedMetalPlate (g, { 384.0f, 72.0f, 768.0f, 198.0f },
-                           juce::Colour (0xff14212c), juce::Colour (0xff03080e), 12.0f, false);
+    drawBrushedMetalPlate (g, { 364.0f, 56.0f, 744.0f, 146.0f },
+                           juce::Colour (0xff17232d), juce::Colour (0xff050a10), 9.0f, false);
 
-    // Section work surface.
-    drawBrushedMetalPlate (g, { 16.0f, 322.0f, 1168.0f, 420.0f },
-                           juce::Colour (0xff17242e), juce::Colour (0xff03070d), 13.0f, false);
-    drawControlDeck (g, { 20.0f, 326.0f, 1160.0f, 52.0f },
-                     juce::Colour (0xff718c9a), 10.0f);
+    // One compact navigation rail; selected section is the only illuminated tab.
+    drawBrushedMetalPlate (g, { 12.0f, 210.0f, 1096.0f, 42.0f },
+                           juce::Colour (0xff121e27), juce::Colour (0xff060b11), 8.0f, false);
+
+    // Main module bay.
+    drawBrushedMetalPlate (g, { 12.0f, 260.0f, 1096.0f, 428.0f },
+                           juce::Colour (0xff17232d), juce::Colour (0xff05090f), 10.0f, false);
+    drawControlDeck (g, { 16.0f, 264.0f, 1088.0f, 42.0f },
+                     juce::Colour (0xff657f8d), 7.0f);
 
     juce::String sectionName;
     juce::Colour sectionAccent = accent;
@@ -2389,38 +2388,204 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
         case Page::transientShaper: sectionName = "TRANSIENT SHAPER"; sectionAccent = transientAccent; break;
     }
     g.setColour (sectionAccent);
-    g.fillRoundedRectangle (34.0f, 346.0f, 3.0f, 12.0f, 1.5f);
+    g.fillRoundedRectangle (28.0f, 279.0f, 3.0f, 12.0f, 1.5f);
     g.setColour (juce::Colour (0xffe0e9ed));
-    g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-    g.drawText (sectionName, 48, 337, 500, 30, juce::Justification::centredLeft);
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText (sectionName, 40, 270, 460, 28, juce::Justification::centredLeft);
     g.setColour (juce::Colour (0xff748b98));
-    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
-    g.drawText ("PROCESSING SECTION", 990, 342, 160, 18, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
+    g.drawText ("MODULE", 930, 274, 66, 18, juce::Justification::centredRight);
 
-    // Tube and Tape selectors are transparent hit targets; their artwork is painted here.
+    // Three separate analog EQ bands: low shelf, mid bell and high shelf.
+    if (currentPage == Page::equalizer)
+    {
+        const juce::Rectangle<float> low (34.0f, 320.0f, 326.0f, 330.0f);
+        const juce::Rectangle<float> mid (397.0f, 320.0f, 326.0f, 330.0f);
+        const juce::Rectangle<float> high (760.0f, 320.0f, 326.0f, 330.0f);
+        const auto drawBand = [&g] (juce::Rectangle<float> area, const juce::String& name,
+                                    const juce::String& subtitle, juce::Colour colour)
+        {
+            juce::ColourGradient face (juce::Colour (0xff111c25), area.getX(), area.getY(),
+                                       juce::Colour (0xff080e14), area.getX(), area.getBottom(), false);
+            g.setGradientFill (face);
+            g.fillRoundedRectangle (area, 9.0f);
+            g.setColour (juce::Colour (0xff526a77).withAlpha (0.42f));
+            g.drawRoundedRectangle (area.reduced (0.5f), 9.0f, 0.8f);
+            g.setColour (colour);
+            g.fillRoundedRectangle (area.getX() + 14.0f, area.getY() + 13.0f, 3.0f, 17.0f, 1.5f);
+            g.setColour (juce::Colour (0xffe1e9ed));
+            g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+            g.drawText (name, area.getX() + 25.0f, area.getY() + 8.0f, 130.0f, 22.0f,
+                        juce::Justification::centredLeft);
+            g.setColour (juce::Colour (0xff81939e));
+            g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
+            g.drawText (subtitle, area.getX() + 25.0f, area.getY() + 29.0f, 180.0f, 14.0f,
+                        juce::Justification::centredLeft);
+            g.setColour (colour.withAlpha (0.12f));
+            g.drawHorizontalLine (area.getY() + 51.0f, area.getX() + 14.0f, area.getRight() - 14.0f);
+        };
+        drawBand (low, "LOW", "LOW SHELF", juce::Colour (0xff64b9c5));
+        drawBand (mid, "MID", "BELL / Q", juce::Colour (0xffa58be0));
+        drawBand (high, "HIGH", "HIGH SHELF", juce::Colour (0xffd29b70));
+    }
+
     if (currentPage == Page::saturation)
     {
-        const juce::Rectangle<float> tubeTile (330.0f, 400.0f, 190.0f, 142.0f);
-        const juce::Rectangle<float> tapeTile (550.0f, 400.0f, 190.0f, 142.0f);
-        drawControlDeck (g, tubeTile, saturationAccent, 10.0f);
-        drawControlDeck (g, tapeTile, lowCutAccent, 10.0f);
+        const juce::Rectangle<float> tubeTile (290.0f, 340.0f, 190.0f, 118.0f);
+        const juce::Rectangle<float> tapeTile (510.0f, 340.0f, 190.0f, 118.0f);
+        drawControlDeck (g, tubeTile, saturationAccent, 8.0f);
+        drawControlDeck (g, tapeTile, lowCutAccent, 8.0f);
         drawTubeIllustration (g, tubeTile, saturationAccent, tubeModeButton.getToggleState());
         drawCassetteIllustration (g, tapeTile, lowCutAccent, tapeModeButton.getToggleState());
         g.setColour (tubeModeButton.getToggleState() ? accent : textSoft);
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.drawText ("TUBE", tubeTile.toNearestInt().withTrimmedTop (112).translated (0, 0),
-                    juce::Justification::centred);
+        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+        g.drawText ("TUBE", tubeTile.toNearestInt().withTrimmedTop (94), juce::Justification::centred);
         g.setColour (tapeModeButton.getToggleState() ? accent : textSoft);
-        g.drawText ("TAPE", tapeTile.toNearestInt().withTrimmedTop (112),
-                    juce::Justification::centred);
+        g.drawText ("TAPE", tapeTile.toNearestInt().withTrimmedTop (94), juce::Justification::centred);
     }
 
-    // Fine signal-flow marker at the foot of the surface.
-    g.setColour (accent.withAlpha (0.14f));
-    g.drawLine (28.0f, 724.0f, 1172.0f, 724.0f, 0.8f);
+    g.setColour (accent.withAlpha (0.10f));
+    g.drawLine (24.0f, 674.0f, 1096.0f, 674.0f, 0.7f);
 }
 
 void VOX_COREAudioProcessorEditor::resized()
+{
+    brandLabel.setBounds (24, 12, 150, 28);
+
+    // Compact utility strip.
+    coreMixSlider.setBounds (22, 76, 112, 116);
+    mouthClickLabel.setBounds (164, 82, 88, 14);
+    mouthBreathLabel.setBounds (260, 82, 88, 14);
+    mouthClickSlider.setBounds (158, 96, 100, 92);
+    mouthBreathSlider.setBounds (254, 96, 100, 92);
+    mouthLearnButton.setBounds (205, 184, 100, 16);
+    spectrumDisplay.setBounds (374, 64, 724, 130);
+
+    // Seven equal navigation keys with consistent spacing.
+    const int navX = 16, navY = 214, navW = 1088, navH = 34, gap = 4;
+    const int tabW = (navW - gap * 6) / 7;
+    ModuleNavButton* tabs[] = { &lowCutTab, &suppressorTab, &deEsserTab,
+                                &compressorTab, &equalizerTab, &saturationTab, &transientTab };
+    for (int i = 0; i < 7; ++i)
+        tabs[i]->setBounds (navX + i * (tabW + gap), navY, tabW, navH);
+
+    // One consistent power-switch position in the section title rail.
+    const int powerX = 1018, powerY = 267;
+    lowCutEnableButton.setBounds (powerX, powerY, 66, 26);
+    suppressorEnableButton.setBounds (powerX, powerY, 66, 26);
+    deEsserEnableButton.setBounds (powerX, powerY, 66, 26);
+    compressorEnableButton.setBounds (powerX, powerY, 66, 26);
+    equalizerEnableButton.setBounds (powerX, powerY, 66, 26);
+    saturationEnableButton.setBounds (powerX, powerY, 66, 26);
+    transientEnableButton.setBounds (powerX, powerY, 66, 26);
+
+    // Low Cut.
+    lowCutFrequencyLabel.setBounds (462, 390, 150, 20);
+    lowCutFrequencySlider.setBounds (450, 410, 174, 166);
+    lowCutSlopeBox.setBounds (650, 454, 180, 32);
+
+    // Resonance Suppressor.
+    lowBandButton.setBounds (270, 342, 112, 28);
+    midBandButton.setBounds (430, 342, 112, 28);
+    highBandButton.setBounds (590, 342, 112, 28);
+    lowAmountSlider.setBounds (250, 378, 150, 150);
+    midAmountSlider.setBounds (410, 378, 150, 150);
+    highAmountSlider.setBounds (570, 378, 150, 150);
+    sensitivitySlider.setBounds (760, 378, 150, 150);
+    lowBandLabel.setBounds (250, 530, 150, 22);
+    midBandLabel.setBounds (410, 530, 150, 22);
+    highBandLabel.setBounds (570, 530, 150, 22);
+    sensitivityLabel.setBounds (760, 530, 150, 22);
+
+    // De-Esser: two balanced rows of three controls.
+    juce::Slider* shSliders[] = { &deEsserShFrequencySlider, &deEsserShThresholdSlider, &deEsserShRangeSlider };
+    juce::Label* shLabels[] = { &deEsserShFrequencyLabel, &deEsserShThresholdLabel, &deEsserShRangeLabel };
+    juce::Slider* sSliders[] = { &deEsserSFrequencySlider, &deEsserSThresholdSlider, &deEsserSRangeSlider };
+    juce::Label* sLabels[] = { &deEsserSFrequencyLabel, &deEsserSThresholdLabel, &deEsserSRangeLabel };
+    for (int i = 0; i < 3; ++i)
+    {
+        const int x = 270 + i * 205;
+        shSliders[i]->setBounds (x, 338, 164, 142);
+        shLabels[i]->setBounds (x, 480, 164, 20);
+        sSliders[i]->setBounds (x, 512, 164, 126);
+        sLabels[i]->setBounds (x, 638, 164, 18);
+    }
+
+    // FET Compressor.
+    compressorMeter.setBounds (180, 350, 280, 190);
+    juce::Slider* fetSliders[] = { &fetInputSlider, &fetAttackSlider, &fetReleaseSlider, &fetOutputSlider };
+    juce::Label* fetLabels[] = { &fetInputLabel, &fetAttackLabel, &fetReleaseLabel, &fetOutputLabel };
+    for (int i = 0; i < 4; ++i)
+    {
+        const int x = 500 + i * 138;
+        fetSliders[i]->setBounds (x, 366, 128, 142);
+        fetLabels[i]->setBounds (x, 510, 128, 20);
+    }
+    const int ratioX = 500, ratioY = 568, ratioW = 128, ratioH = 30, ratioGap = 8;
+    ratio4Button.setBounds (ratioX, ratioY, ratioW, ratioH);
+    ratio8Button.setBounds (ratioX + ratioW + ratioGap, ratioY, ratioW, ratioH);
+    ratio12Button.setBounds (ratioX + 2 * (ratioW + ratioGap), ratioY, ratioW, ratioH);
+    ratio20Button.setBounds (ratioX + 3 * (ratioW + ratioGap), ratioY, ratioW, ratioH);
+
+    // Analog EQ: LOW (frequency/gain), MID (frequency/gain/Q), HIGH (frequency/gain).
+    // Three dedicated group panels are painted in paint(); controls are centred within each band.
+    juce::Slider* lowEqSliders[] = { &eqLowFrequencySlider, &eqLowGainSlider };
+    juce::Label* lowEqLabels[] = { &eqLowFrequencyLabel, &eqLowGainLabel };
+    for (int i = 0; i < 2; ++i)
+    {
+        const int x = 82 + i * 154;
+        lowEqSliders[i]->setBounds (x, 372, 136, 146);
+        lowEqLabels[i]->setBounds (x - 2, 520, 140, 22);
+    }
+
+    juce::Slider* midEqSliders[] = { &eqMidFrequencySlider, &eqMidGainSlider, &eqMidQSlider };
+    juce::Label* midEqLabels[] = { &eqMidFrequencyLabel, &eqMidGainLabel, &eqMidQLabel };
+    for (int i = 0; i < 3; ++i)
+    {
+        const int x = 410 + i * 100;
+        midEqSliders[i]->setBounds (x, 378, 94, 140);
+        midEqLabels[i]->setBounds (x - 2, 520, 98, 22);
+    }
+
+    juce::Slider* highEqSliders[] = { &eqHighFrequencySlider, &eqHighGainSlider };
+    juce::Label* highEqLabels[] = { &eqHighFrequencyLabel, &eqHighGainLabel };
+    for (int i = 0; i < 2; ++i)
+    {
+        const int x = 808 + i * 154;
+        highEqSliders[i]->setBounds (x, 372, 136, 146);
+        highEqLabels[i]->setBounds (x - 2, 520, 140, 22);
+    }
+
+    // Saturation.
+    tubeModeButton.setBounds (290, 340, 190, 118);
+    tapeModeButton.setBounds (510, 340, 190, 118);
+    juce::Slider* satSliders[] = { &saturationDriveSlider, &saturationToneSlider,
+                                   &saturationMixSlider, &saturationOutputSlider };
+    juce::Label* satLabels[] = { &saturationDriveLabel, &saturationToneLabel,
+                                 &saturationMixLabel, &saturationOutputLabel };
+    for (int i = 0; i < 4; ++i)
+    {
+        const int x = 130 + i * 220;
+        satSliders[i]->setBounds (x, 474, 190, 150);
+        satLabels[i]->setBounds (x, 626, 190, 20);
+    }
+
+    // Transient Shaper.
+    juce::Slider* transientSliders[] = { &transientLowAttackSlider, &transientLowSustainSlider,
+                                         &transientHighAttackSlider, &transientHighSustainSlider };
+    juce::Label* transientLabels[] = { &transientLowAttackLabel, &transientLowSustainLabel,
+                                       &transientHighAttackLabel, &transientHighSustainLabel };
+    for (int i = 0; i < 4; ++i)
+    {
+        const int x = 190 + i * 190;
+        transientSliders[i]->setBounds (x, 378, 170, 164);
+        transientLabels[i]->setBounds (x, 544, 170, 22);
+    }
+    transientCrossoverSlider.setBounds (0, 0, 0, 0);
+    transientCrossoverLabel.setBounds (0, 0, 0, 0);
+}
+
+
 {
     brandLabel.setBounds (30, 18, 180, 34);
 
