@@ -738,12 +738,7 @@ void SpectrumDisplay::paint (juce::Graphics& g)
             g.fillPath (suppressionFill);
             strokeNeonPath (g, suppressionPath, reductionTrace.withAlpha (0.94f), 1.7f);
 
-            g.setColour (reductionTrace.withAlpha (0.78f));
-            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-            g.drawText ("REDUCTION  0–12 dB",
-                        juce::Rectangle<int> (juce::roundToInt (plot.getX() + 8.0f),
-                                              juce::roundToInt (laneTop + 4.0f), 130, 12),
-                        juce::Justification::centredLeft);
+            // The reduction trace is self-explanatory; omit the redundant caption.
         }
 
         juce::Path inputFill = inputPath;
@@ -772,9 +767,7 @@ void SpectrumDisplay::paint (juce::Graphics& g)
     }
     else
     {
-        g.setColour (textMuted);
-        g.setFont (juce::FontOptions (12.0f));
-        g.drawText ("WAITING FOR AUDIO", plot.toNearestInt(), juce::Justification::centred);
+        // Keep the analyzer quiet when idle instead of showing an instructional message.
     }
 
         // De-Esser threshold indicators are drawn in the foreground so the
@@ -1177,8 +1170,7 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     const float ringRadius = radius + 4.0f;
     const juce::Point<float> ringCentre = centre;
 
-    // The full scale is always identical. The active segment is measured from the
-    // real minimum, or from the true zero detent for bipolar controls.
+    // The full scale is always identical. Active sections receive a soft neon bloom.
     drawKnobArc (g, ringCentre, ringRadius, rotaryStartAngle, rotaryEndAngle,
                  juce::Colour (0xff344650), 3.2f);
 
@@ -1187,9 +1179,11 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     if (std::abs (activeEnd - activeStart) > 0.0008f)
     {
         drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
-                     activeColour.withAlpha (0.20f), 7.0f);
+                     activeColour.withAlpha (0.10f), 13.0f);
         drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
-                     activeColour, 3.1f);
+                     activeColour.withAlpha (0.24f), 7.0f);
+        drawKnobArc (g, ringCentre, ringRadius, activeStart, activeEnd,
+                     activeColour, 2.8f);
     }
 
     const auto drawScaleTick = [&] (float tickAngle, float length, float thickness,
@@ -1222,7 +1216,9 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     // Bright end marker follows exactly the same computed angle as the pointer.
     const juce::Point<float> endPoint (centre.x + std::cos (angle) * ringRadius,
                                        centre.y + std::sin (angle) * ringRadius);
-    g.setColour (activeColour.withAlpha (0.22f));
+    g.setColour (activeColour.withAlpha (0.12f));
+    g.fillEllipse (endPoint.x - 8.0f, endPoint.y - 8.0f, 16.0f, 16.0f);
+    g.setColour (activeColour.withAlpha (0.34f));
     g.fillEllipse (endPoint.x - 4.8f, endPoint.y - 4.8f, 9.6f, 9.6f);
     g.setColour (activeColour);
     g.fillEllipse (endPoint.x - 2.5f, endPoint.y - 2.5f, 5.0f, 5.0f);
@@ -1237,7 +1233,9 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
     g.setColour (juce::Colour (0xff000205).withAlpha (0.88f));
     g.drawLine (pointerStart.x + 0.8f, pointerStart.y + 1.4f,
                 pointerEnd.x + 0.8f, pointerEnd.y + 1.4f, isCore ? 3.8f : 4.4f);
-    g.setColour (juce::Colour (0xffe6eef1));
+    g.setColour (activeColour.withAlpha (0.18f));
+    g.drawLine (pointerStart.x, pointerStart.y, pointerEnd.x, pointerEnd.y, isCore ? 7.0f : 6.0f);
+    g.setColour (activeColour.brighter (0.35f));
     g.drawLine (pointerStart.x, pointerStart.y, pointerEnd.x, pointerEnd.y, isCore ? 2.5f : 2.35f);
     g.setColour (juce::Colour (0xff91a9b3));
     g.fillEllipse (pointerEnd.x - 1.8f, pointerEnd.y - 1.8f, 3.6f, 3.6f);
@@ -1365,6 +1363,13 @@ void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
         return;
     }
 
+    if (on)
+    {
+        g.setColour (accent.withAlpha (0.10f));
+        g.fillRoundedRectangle (r.expanded (4.0f), 10.0f);
+        g.setColour (accent.withAlpha (0.18f));
+        g.drawRoundedRectangle (r.expanded (2.0f), 9.0f, 2.0f);
+    }
     auto top = on ? juce::Colour (0xff1b4850) : juce::Colour (0xff2d3942);
     auto bottom = on ? juce::Colour (0xff0a242b) : juce::Colour (0xff101820);
     if (highlighted) top = top.brighter (0.10f);
@@ -1403,6 +1408,13 @@ void VOX_COREAudioProcessorEditor::BandButton::paintButton (
 {
     auto r = getLocalBounds().toFloat().reduced (1.0f);
     const bool on = getToggleState();
+    if (on)
+    {
+        g.setColour (accent.withAlpha (0.12f));
+        g.fillRoundedRectangle (r.expanded (3.0f), 9.0f);
+        g.setColour (accent.withAlpha (0.22f));
+        g.drawRoundedRectangle (r.expanded (1.5f), 7.5f, 1.6f);
+    }
     auto top = on ? juce::Colour (0xff1b4d59) : juce::Colour (0xff354452);
     auto bottom = on ? juce::Colour (0xff0a2731) : juce::Colour (0xff131e29);
     if (highlighted) top = top.brighter (0.12f);
@@ -1439,6 +1451,13 @@ void VOX_COREAudioProcessorEditor::RatioButton::paintButton (
     g.setColour (juce::Colour (0xff060b0e).withAlpha (0.72f));
     g.fillRoundedRectangle (bounds.translated (0.0f, 2.0f), 5.0f);
 
+    if (isDown)
+    {
+        g.setColour (accent.withAlpha (0.13f));
+        g.fillRoundedRectangle (bounds.expanded (3.0f), 8.0f);
+        g.setColour (accent.withAlpha (0.20f));
+        g.drawRoundedRectangle (bounds.expanded (1.5f), 6.5f, 1.5f);
+    }
     const auto top = isDown ? juce::Colour (0xff32656b)
                             : juce::Colour (0xff303d47);
     const auto bottom = isDown ? juce::Colour (0xff16343b)
@@ -1464,6 +1483,17 @@ void VOX_COREAudioProcessorEditor::RatioButton::paintButton (
         g.fillEllipse (ledX - 5.0f, ledY - 5.0f, 10.0f, 10.0f);
     }
 
+    if (isDown)
+    {
+        g.setColour (accent.withAlpha (0.35f));
+        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        g.drawText (buttonCaption,
+                    juce::Rectangle<int> (juce::roundToInt (bounds.getX() - 1.0f),
+                                          juce::roundToInt (bounds.getY() + 8.0f),
+                                          juce::roundToInt (bounds.getWidth() + 2.0f),
+                                          juce::roundToInt (bounds.getHeight() - 8.0f)),
+                    juce::Justification::centred);
+    }
     g.setColour (isDown ? juce::Colour (0xfff0f3fa)
                         : juce::Colour (0xffc0cbd5));
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
@@ -1596,7 +1626,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     auto setupControlLabel = [this] (juce::Label& label)
     {
         label.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-        label.setColour (juce::Label::textColourId, textOnDeck);
+        label.setColour (juce::Label::textColourId, juce::Colour (0xffb7dce0));
         label.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (label);
     };
@@ -2094,7 +2124,7 @@ void VOX_COREAudioProcessorEditor::configureKnob (
     slider.setDoubleClickReturnValue (true, defaultValue);
     slider.setNumDecimalPlacesToDisplay (decimals);
     slider.setTooltip ("Drag to adjust. Double-click to reset.");
-    slider.setColour (juce::Slider::textBoxTextColourId, textMain);
+    slider.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xffc5f0ef));
     slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xff070e14));
     slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colour (0xff435762));
 
