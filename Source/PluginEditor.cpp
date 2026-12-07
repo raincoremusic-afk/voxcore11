@@ -28,6 +28,18 @@ namespace
     const juce::Colour sBandAccent (0xff9bb0ba);
     const juce::Colour transientAccent (0xff65b8c2);
 
+    juce::Colour coreHeatColour (float amount) noexcept
+    {
+        const float p = juce::jlimit (0.0f, 1.0f, amount);
+        const juce::Colour cold (0xff24343b), ember (0xff741d18), redOrange (0xffc9441d);
+        const juce::Colour orange (0xffff7928), amber (0xffffc34f), whiteHot (0xfffff1d8);
+        if (p < 0.25f) return cold.interpolatedWith (ember, p / 0.25f);
+        if (p < 0.50f) return ember.interpolatedWith (redOrange, (p - 0.25f) / 0.25f);
+        if (p < 0.75f) return redOrange.interpolatedWith (orange, (p - 0.50f) / 0.25f);
+        if (p < 0.92f) return orange.interpolatedWith (amber, (p - 0.75f) / 0.17f);
+        return amber.interpolatedWith (whiteHot, (p - 0.92f) / 0.08f);
+    }
+
     // Layered graphite chassis treatment: soft depth, thin machined edge and a restrained top reflection.
     void drawBrushedMetalPlate (juce::Graphics& g,
                                 juce::Rectangle<float> area,
@@ -260,8 +272,7 @@ namespace
         g.reduceClipRegion (area.reduced (10.0f).toNearestInt());
         const float cx = area.getCentreX();
         const float cy = area.getCentreY() - 3.0f;
-        const float scale = juce::jmin (0.70f, juce::jmin ((area.getWidth() - 44.0f) / 280.0f,
-                                                           (area.getHeight() - 48.0f) / 244.0f));
+        const float scale = juce::jlimit (0.30f, 0.48f, (area.getHeight() - 22.0f) / 224.0f);
         g.addTransform (juce::AffineTransform (scale, 0.0f, cx * (1.0f - scale),
                                                 0.0f, scale, cy * (1.0f - scale)));
         const float intensity = selected ? 1.0f : 0.40f;
@@ -331,8 +342,8 @@ namespace
         g.reduceClipRegion (area.toNearestInt());
         const float cx = area.getCentreX();
         const float cy = area.getCentreY() + 2.0f;
-        const float scale = juce::jmin (0.70f, juce::jmin ((area.getWidth() - 44.0f) / 312.0f,
-                                                           (area.getHeight() - 44.0f) / 240.0f));
+        const float scale = juce::jmin (0.38f, juce::jmin ((area.getWidth() - 12.0f) / 264.0f,
+                                                           (area.getHeight() - 18.0f) / 164.0f));
         g.addTransform (juce::AffineTransform (scale, 0.0f, cx * (1.0f - scale),
                                                 0.0f, scale, cy * (1.0f - scale)));
         const float intensity = selected ? 1.0f : 0.42f;
@@ -1166,8 +1177,7 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
                                        radius * 2.0f, radius * 2.0f);
     if (isCore && position > 0.001f)
     {
-        const auto heat = juce::Colour::fromHSV (0.52f - 0.43f * position, 0.88f,
-                                                  0.72f + 0.28f * position, 1.0f);
+        const auto heat = coreHeatColour (position);
         juce::ColourGradient thermalHalo (heat.withAlpha (0.025f + 0.25f * position),
                                           centre.x, centre.y,
                                           heat.withAlpha (0.0f), centre.x, centre.y + radius * 2.2f, true);
@@ -1701,10 +1711,11 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     mouthLearnButton.onClick = [this] { audioProcessor.requestMouthLearn(); };
     addAndMakeVisible (mouthLearnButton);
 
-    // CORE is a real, host-automatable power control in the dedicated final-stage tile.
-    coreEnableButton.setAsCoreKnob();
-    coreEnableButton.setTooltip ("Ignite or bypass the CORE ambience and harmonic layer");
-    addAndMakeVisible (coreEnableButton);
+    configureKnob (coreMixSlider, 0.0, 100.0, 0.1, "%", 0, 0.0);
+    coreMixSlider.setName ("CORE MIX");
+    coreMixSlider.setTooltip ("CORE intensity: chorus first, then room and harmonics. 0% is fully dry.");
+    coreMixSlider.setColour (juce::Slider::rotarySliderFillColourId, juce::Colour (0xffff7b35));
+    addAndMakeVisible (coreMixSlider);
 
     setupControlLabel (lowBandLabel);
     setupControlLabel (midBandLabel);
@@ -1840,8 +1851,6 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
     addAndMakeVisible (equalizerEnableButton);
     addAndMakeVisible (saturationEnableButton);
     addAndMakeVisible (transientEnableButton);
-    coreEnableButton.setTooltip ("CORE: enables chorus, short room and subtle harmonics.");
-    addAndMakeVisible (coreEnableButton);
     addAndMakeVisible (transientLowAttackLabel);
     addAndMakeVisible (transientLowSustainLabel);
     addAndMakeVisible (transientHighAttackLabel);
@@ -2041,8 +2050,8 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
 
     transientEnableAttachment = std::make_unique<ButtonAttachment> (
         parameters, "transientEnabled", transientEnableButton);
-    coreEnableAttachment = std::make_unique<ButtonAttachment> (
-        parameters, "coreEnabled", coreEnableButton);
+    coreMixAttachment = std::make_unique<SliderAttachment> (
+        parameters, "coreEnabled", coreMixSlider);
 
     tubeModeAttachment = std::make_unique<ButtonAttachment> (
         parameters, "saturationTube", tubeModeButton);
@@ -2133,7 +2142,7 @@ void VOX_COREAudioProcessorEditor::timerCallback()
         mouthLearnButton.setButtonText (learnText);
     static constexpr const char* parameterIDs[] = {
         "resonanceEnabled", "deEsserEnabled", "fetEnabled",
-        "analogEqEnabled", "saturationEnabled", "transientEnabled", "coreEnabled"
+        "analogEqEnabled", "saturationEnabled", "transientEnabled"
     };
 
     bool needsRepaint = false;
@@ -2160,7 +2169,6 @@ void VOX_COREAudioProcessorEditor::timerCallback()
     equalizerEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[3]);
     saturationEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[4]);
     transientEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[5]);
-    coreEnableButton.setAlpha (0.56f + 0.44f * moduleVisualFade[6]);
 
     if (needsRepaint)
         repaint();
@@ -2440,19 +2448,22 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     // CORE is the visual anchor: a dedicated ignition chamber with restrained energy traces.
     drawBrushedMetalPlate (g, { 16.0f, 66.0f, 190.0f, 226.0f },
                            juce::Colour (0xff10212a), juce::Colour (0xff03080e), 16.0f, false);
-    drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff59e6e2), 13.0f);
-    const bool coreIsOn = coreEnableButton.getToggleState();
-    const float coreGlow = coreIsOn ? 0.22f : 0.035f;
-    juce::ColourGradient coreAtmosphere (juce::Colour (0xff42e8e2).withAlpha (coreGlow),
-                                         111.0f, 184.0f,
-                                         juce::Colour (0xff42e8e2).withAlpha (0.0f),
-                                         111.0f, 292.0f, true);
+    drawControlDeck (g, { 20.0f, 70.0f, 182.0f, 218.0f }, juce::Colour (0xff8a9ba2), 13.0f);
+    const float coreAmount = static_cast<float> (coreMixSlider.getValue()) * 0.01f;
+    const auto coreHeat = coreHeatColour (coreAmount);
+    const float coreGlow = 0.025f + 0.30f * coreAmount;
+    juce::ColourGradient coreAtmosphere (coreHeat.withAlpha (coreGlow), 111.0f, 184.0f,
+                                         coreHeat.withAlpha (0.0f), 111.0f, 292.0f, true);
     g.setGradientFill (coreAtmosphere);
     g.fillEllipse (35.0f, 104.0f, 150.0f, 170.0f);
     g.setColour (textMain);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("CORE", 34, 91, 154, 24, juce::Justification::centred);
-    g.setColour (juce::Colour (0xff59e6e2).withAlpha (coreIsOn ? 0.78f : 0.24f));
+    g.setColour (textMuted);
+    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+    g.drawText ("0", 37, 238, 20, 12, juce::Justification::centredLeft);
+    g.drawText ("100", 164, 238, 30, 12, juce::Justification::centredRight);
+    g.setColour (coreHeat.withAlpha (0.24f + 0.72f * coreAmount));
     g.fillRoundedRectangle (77.0f, 121.0f, 68.0f, 1.4f, 0.7f);
     g.setColour (juce::Colour (0xffa4cbd0).withAlpha (0.16f));
     juce::Path coreGuideArc;
@@ -2461,7 +2472,7 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
                          juce::MathConstants<float>::pi * 2.22f,
                          true);
     g.strokePath (coreGuideArc, juce::PathStrokeType (0.8f));
-    g.setColour (juce::Colour (0xff59e6e2).withAlpha (coreIsOn ? 0.20f : 0.06f));
+    g.setColour (coreHeat.withAlpha (0.06f + 0.22f * coreAmount));
     g.drawLine (31.0f, 266.0f, 191.0f, 266.0f, 0.7f);
 
     // Suppressor: enabled band selectors and clear LOW / MID / HIGH / SENS controls.
@@ -2562,7 +2573,7 @@ void VOX_COREAudioProcessorEditor::resized()
     equalizerEnableButton.setBounds (946, 296, 36, 27);
     saturationEnableButton.setBounds (1164, 296, 36, 27);
     transientEnableButton.setBounds (1440, 296, 36, 27);
-    coreEnableButton.setBounds (58, 130, 106, 106);
+    coreMixSlider.setBounds (48, 126, 126, 132);
 
     // Suppressor band toggles and four balanced controls.
     lowBandButton.setBounds (32, 351, 52, 23);
