@@ -2397,6 +2397,24 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
     g.drawText ("PROCESSING SECTION", 990, 342, 160, 18, juce::Justification::centredRight);
 
+    // Tube and Tape selectors are transparent hit targets; their artwork is painted here.
+    if (currentPage == Page::saturation)
+    {
+        const juce::Rectangle<float> tubeTile (330.0f, 400.0f, 190.0f, 142.0f);
+        const juce::Rectangle<float> tapeTile (550.0f, 400.0f, 190.0f, 142.0f);
+        drawControlDeck (g, tubeTile, saturationAccent, 10.0f);
+        drawControlDeck (g, tapeTile, lowCutAccent, 10.0f);
+        drawTubeIllustration (g, tubeTile, saturationAccent, tubeModeButton.getToggleState());
+        drawCassetteIllustration (g, tapeTile, lowCutAccent, tapeModeButton.getToggleState());
+        g.setColour (tubeModeButton.getToggleState() ? accent : textSoft);
+        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+        g.drawText ("TUBE", tubeTile.toNearestInt().withTrimmedTop (112).translated (0, 0),
+                    juce::Justification::centred);
+        g.setColour (tapeModeButton.getToggleState() ? accent : textSoft);
+        g.drawText ("TAPE", tapeTile.toNearestInt().withTrimmedTop (112),
+                    juce::Justification::centred);
+    }
+
     // Fine signal-flow marker at the foot of the surface.
     g.setColour (accent.withAlpha (0.14f));
     g.drawLine (28.0f, 724.0f, 1172.0f, 724.0f, 0.8f);
