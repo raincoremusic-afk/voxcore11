@@ -1652,8 +1652,6 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
         tab->setRadioGroupId (741);
         addAndMakeVisible (*tab);
     }
-    addAndMakeVisible (lowCutTab);
-
     lowCutTab.onClick = [this] { showPage (Page::lowCut); };
     suppressorTab.onClick = [this] { showPage (Page::suppressor); };
     deEsserTab.onClick = [this] { showPage (Page::deEsser); };
@@ -2258,6 +2256,10 @@ void VOX_COREAudioProcessorEditor::showPage (Page page)
 
     // The CORE control, Mouth Cleanup and live analyzer remain available on every section.
     spectrumDisplay.setVisible (true);
+    spectrumDisplay.setSuppressorOverlayVisible (page == Page::suppressor);
+    spectrumDisplay.setDeEsserOverlayVisible (page == Page::deEsser);
+    spectrumDisplay.setEqualizerOverlayVisible (page == Page::equalizer);
+    spectrumDisplay.setLowCutOverlayVisible (page == Page::lowCut);
     coreMixSlider.setVisible (true);
     mouthClickSlider.setVisible (true);
     mouthBreathSlider.setVisible (true);
