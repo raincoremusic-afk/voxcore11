@@ -7,261 +7,63 @@
 
 namespace
 {
-    // Restrained cold-metal palette: one clear cyan identity with steel-blue support tones.
-    const juce::Colour accent       (0xff36f0e2);
-    const juce::Colour lowCutAccent (0xff53c8f2);
-    const juce::Colour accentDim    (0xff145e68);
-    const juce::Colour textMain     (0xffedf7fb);
-    const juce::Colour textSoft     (0xffb5cbd6);
-    const juce::Colour textMuted    (0xff718c9c);
-    const juce::Colour textOnDeck   (0xffd5e5ed);
-    const juce::Colour textDeckSoft (0xff8199a8);
-    const juce::Colour inputTrace   (0xff47bfff);
-    const juce::Colour outputTrace  (0xff36f0d4);
-    // Suppressor reduction uses a cool violet trace, clearly separated from IN/OUT cyan.
-    const juce::Colour reductionTrace (0xffb58cff);
-    const juce::Colour suppressorAccent (0xffa98aff);
-    const juce::Colour compressorAccent (0xff79a7b6);
-    const juce::Colour eqAccent (0xff8caeb8);
-    const juce::Colour saturationAccent (0xff6baeb4);
-    const juce::Colour deEsserAccent (0xff7ea8ba);
-    const juce::Colour shBandAccent (0xff59c4cf);
-    const juce::Colour sBandAccent (0xff9bb0ba);
-    const juce::Colour transientAccent (0xff65b8c2);
+    // Monochrome foundation: hierarchy comes from contrast, spacing and typography.
+    const juce::Colour accent       (0xfff0f0f0);
+    const juce::Colour lowCutAccent (0xffbdbdbd);
+    const juce::Colour accentDim    (0xff555555);
+    const juce::Colour textMain     (0xfff2f2f2);
+    const juce::Colour textSoft     (0xffc2c2c2);
+    const juce::Colour textMuted    (0xff777777);
+    const juce::Colour textOnDeck   (0xffeeeeee);
+    const juce::Colour textDeckSoft (0xff999999);
+    const juce::Colour inputTrace   (0xffeeeeee);
+    const juce::Colour outputTrace  (0xffa0a0a0);
+    const juce::Colour reductionTrace (0xff777777);
+    const juce::Colour suppressorAccent (0xffd0d0d0);
+    const juce::Colour compressorAccent (0xffb0b0b0);
+    const juce::Colour eqAccent (0xffdddddd);
+    const juce::Colour saturationAccent (0xffc0c0c0);
+    const juce::Colour deEsserAccent (0xffd8d8d8);
+    const juce::Colour shBandAccent (0xfff0f0f0);
+    const juce::Colour sBandAccent (0xff999999);
+    const juce::Colour transientAccent (0xffc8c8c8);
 
     juce::Colour coreHeatColour (float amount) noexcept
     {
-        const float p = juce::jlimit (0.0f, 1.0f, amount);
-        const juce::Colour cold (0xff24343b), ember (0xff741d18), redOrange (0xffc9441d);
-        const juce::Colour orange (0xffff7928), amber (0xffffc34f), whiteHot (0xfffff1d8);
-        if (p < 0.25f) return cold.interpolatedWith (ember, p / 0.25f);
-        if (p < 0.50f) return ember.interpolatedWith (redOrange, (p - 0.25f) / 0.25f);
-        if (p < 0.75f) return redOrange.interpolatedWith (orange, (p - 0.50f) / 0.25f);
-        if (p < 0.92f) return orange.interpolatedWith (amber, (p - 0.75f) / 0.17f);
-        return amber.interpolatedWith (whiteHot, (p - 0.92f) / 0.08f);
+        const auto level = static_cast<juce::uint8> (juce::roundToInt (
+            juce::jmap (juce::jlimit (0.0f, 1.0f, amount), 92.0f, 245.0f)));
+        return juce::Colour (level, level, level);
     }
 
-    // Layered graphite chassis treatment: soft depth, thin machined edge and a restrained top reflection.
+    // Flat monochrome surface: no brushed texture, bevels or decorative hardware.
     void drawBrushedMetalPlate (juce::Graphics& g,
                                 juce::Rectangle<float> area,
-                                juce::Colour top,
-                                juce::Colour bottom,
+                                juce::Colour,
+                                juce::Colour,
                                 float radius,
-                                bool drawScrews = false)
+                                bool = false)
     {
         if (area.isEmpty())
             return;
-
-        g.setColour (juce::Colour (0xff02050a).withAlpha (0.78f));
-        g.fillRoundedRectangle (area.translated (0.0f, 3.0f), radius + 1.0f);
-
-        juce::ColourGradient body (top, area.getX(), area.getY(),
-                                   bottom, area.getRight(), area.getBottom(), false);
-        g.setGradientFill (body);
+        g.setColour (juce::Colour (0xff080808));
         g.fillRoundedRectangle (area, radius);
-
-        const auto inner = area.reduced (1.0f);
-        g.setColour (juce::Colour (0xffe6f4ff).withAlpha (0.18f));
-        g.drawRoundedRectangle (inner, radius, 0.9f);
-        g.setColour (juce::Colour (0xff020711).withAlpha (0.64f));
-        g.drawRoundedRectangle (area.reduced (3.0f), juce::jmax (1.0f, radius - 3.0f), 1.0f);
-
-        // A narrow upper reflection gives the plate a glass-coated, machined edge.
-        juce::ColourGradient reflection (juce::Colours::white.withAlpha (0.13f),
-                                         area.getX() + radius, area.getY() + 1.0f,
-                                         juce::Colours::white.withAlpha (0.0f),
-                                         area.getX() + radius, area.getY() + 16.0f, false);
-        g.setGradientFill (reflection);
-        g.fillRoundedRectangle (area.reduced (2.0f), radius - 1.0f);
-
-        // Fine diagonal machining marks create a new technical surface without visual noise.
-        g.saveState();
-        g.reduceClipRegion (area.reduced (8.0f).toNearestInt());
-        g.setColour (juce::Colour (0xff9edce8).withAlpha (0.018f));
-        for (int offset = -static_cast<int> (area.getHeight()); offset < static_cast<int> (area.getWidth()); offset += 18)
-            g.drawLine (area.getX() + static_cast<float> (offset), area.getBottom() - 3.0f,
-                        area.getX() + static_cast<float> (offset) + area.getHeight() * 0.30f,
-                        area.getY() + 3.0f, 0.65f);
-        g.restoreState();
-
-        if (drawScrews)
-        {
-            const float inset = 11.0f;
-            const juce::Point<float> points[] = {
-                { area.getX() + inset, area.getY() + inset },
-                { area.getRight() - inset, area.getY() + inset },
-                { area.getX() + inset, area.getBottom() - inset },
-                { area.getRight() - inset, area.getBottom() - inset }
-            };
-            for (const auto& point : points)
-            {
-                const juce::Rectangle<float> screw (point.x - 3.2f, point.y - 3.2f, 6.4f, 6.4f);
-                juce::ColourGradient screwFace (juce::Colour (0xff8fa2b2),
-                                                point.x - 2.0f, point.y - 2.5f,
-                                                juce::Colour (0xff263644),
-                                                point.x + 2.0f, point.y + 2.5f, false);
-                g.setColour (juce::Colour (0xff02050a));
-                g.fillEllipse (screw.expanded (1.0f));
-                g.setGradientFill (screwFace);
-                g.fillEllipse (screw);
-                g.setColour (juce::Colour (0xff14212c));
-                g.drawLine (point.x - 1.6f, point.y + 1.3f,
-                            point.x + 1.6f, point.y - 1.3f, 0.75f);
-            }
-        }
+        g.setColour (juce::Colour (0xff3a3a3a));
+        g.drawRoundedRectangle (area.reduced (0.5f), radius, 0.8f);
     }
 
     void drawControlDeck (juce::Graphics& g,
                           juce::Rectangle<float> area,
-                          juce::Colour accentColour,
+                          juce::Colour,
                           float radius = 13.0f)
     {
         if (area.isEmpty())
             return;
-
-        g.setColour (juce::Colour (0xff01040a).withAlpha (0.82f));
-        g.fillRoundedRectangle (area.translated (0.0f, 3.0f), radius + 1.0f);
-
-        juce::ColourGradient deck (juce::Colour (0xff08111a), area.getX(), area.getY(),
-                                   juce::Colour (0xff010307), area.getRight(), area.getBottom(), false);
-        g.setGradientFill (deck);
+        g.setColour (juce::Colour (0xff090909));
         g.fillRoundedRectangle (area, radius);
-
-        g.setColour (juce::Colour (0xff73899a).withAlpha (0.28f));
-        g.drawRoundedRectangle (area.reduced (0.6f), radius, 1.0f);
-        g.setColour (juce::Colour (0xff02070d).withAlpha (0.88f));
-        g.drawRoundedRectangle (area.reduced (2.3f), radius - 2.0f, 1.0f);
-
-        // Accent light is reflected into the top bevel, not painted as a full neon border.
-        juce::Path accentLip;
-        accentLip.addRoundedRectangle (area.getX() + 14.0f, area.getY() + 3.0f,
-                                       area.getWidth() - 28.0f, 2.2f, 1.1f);
-        g.setColour (accentColour.withAlpha (0.20f));
-        g.strokePath (accentLip, juce::PathStrokeType (5.0f));
-        g.setColour (accentColour.withAlpha (0.84f));
-        g.fillRoundedRectangle (area.getX() + 16.0f, area.getY() + 3.0f,
-                                area.getWidth() - 32.0f, 1.2f, 0.6f);
-
-        // Subtle perforation detail, borrowed from hardware panels but kept very quiet.
-        for (int row = 0; row < 2; ++row)
-            for (int column = 0; column < 5; ++column)
-            {
-                const float dotX = area.getRight() - 22.0f - static_cast<float> (column) * 5.2f;
-                const float dotY = area.getBottom() - 17.0f - static_cast<float> (row) * 5.2f;
-                g.setColour (juce::Colour (0xff344657).withAlpha (0.25f));
-                g.fillEllipse (dotX, dotY, 1.8f, 1.8f);
-            }
+        g.setColour (juce::Colour (0xff383838));
+        g.drawRoundedRectangle (area.reduced (0.5f), radius, 0.8f);
     }
 
-    void strokeNeonPath (juce::Graphics& g,
-                         const juce::Path& path,
-                         juce::Colour colour,
-                         float width)
-    {
-        g.setColour (colour.withAlpha (0.10f));
-        g.strokePath (path, juce::PathStrokeType (width * 4.0f,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (colour.withAlpha (0.24f));
-        g.strokePath (path, juce::PathStrokeType (width * 2.0f,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (colour);
-        g.strokePath (path, juce::PathStrokeType (width,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    }
-
-    void drawKnobArc (juce::Graphics& g,
-                      juce::Point<float> centre,
-                      float radius,
-                      float startAngle,
-                      float endAngle,
-                      juce::Colour colour,
-                      float thickness)
-    {
-        const float span = endAngle - startAngle;
-        if (std::abs (span) < 0.0001f || radius <= 0.0f)
-            return;
-
-        const int steps = juce::jlimit (4, 240,
-            static_cast<int> (std::ceil (std::abs (span) * radius / 3.5f)));
-        juce::Path arc;
-        for (int i = 0; i <= steps; ++i)
-        {
-            const float proportion = static_cast<float> (i) / static_cast<float> (steps);
-            const float angle = startAngle + span * proportion;
-            const juce::Point<float> point (centre.x + std::cos (angle) * radius,
-                                            centre.y + std::sin (angle) * radius);
-            if (i == 0)
-                arc.startNewSubPath (point);
-            else
-                arc.lineTo (point);
-        }
-
-        g.setColour (colour);
-        g.strokePath (arc, juce::PathStrokeType (thickness,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    }
-
-    void drawMetalKnobFace (juce::Graphics& g, juce::Rectangle<float> bounds)
-    {
-        const float cx = bounds.getCentreX();
-        const float cy = bounds.getCentreY();
-        const float radius = bounds.getWidth() * 0.5f;
-
-        // Single machined body: deep shadow, satin steel rim and matte graphite cap.
-        g.setColour (juce::Colour (0xff000205).withAlpha (0.92f));
-        g.fillEllipse (bounds.expanded (1.5f).translated (0.0f, 3.0f));
-
-        juce::ColourGradient outer (juce::Colour (0xff8b9aa3),
-                                    cx - radius * 0.55f, cy - radius * 0.78f,
-                                    juce::Colour (0xff1a252d),
-                                    cx + radius * 0.58f, cy + radius * 0.78f, false);
-        g.setGradientFill (outer);
-        g.fillEllipse (bounds);
-        g.setColour (juce::Colour (0xffdce6eb).withAlpha (0.25f));
-        g.drawEllipse (bounds.reduced (0.7f), 0.9f);
-
-        const auto bezel = bounds.reduced (3.4f);
-        juce::ColourGradient bezelGradient (juce::Colour (0xff263640),
-                                            bezel.getX(), bezel.getY(),
-                                            juce::Colour (0xff070d13),
-                                            bezel.getRight(), bezel.getBottom(), false);
-        g.setGradientFill (bezelGradient);
-        g.fillEllipse (bezel);
-        g.setColour (juce::Colour (0xff9aabb4).withAlpha (0.36f));
-        g.drawEllipse (bezel, 0.9f);
-
-        const auto face = bounds.reduced (8.2f);
-        juce::ColourGradient faceGradient (juce::Colour (0xff203b4b),
-                                           cx - radius * 0.52f, cy - radius * 0.62f,
-                                           juce::Colour (0xff050d16),
-                                           cx + radius * 0.48f, cy + radius * 0.66f, false);
-        g.setGradientFill (faceGradient);
-        g.fillEllipse (face);
-
-        // Crisp inner bevel and a short offset reflection replace the former glossy-metal cap.
-        g.setColour (juce::Colour (0xff8bc4d1).withAlpha (0.20f));
-        g.drawEllipse (face.reduced (1.0f), 0.85f);
-        juce::Path reflection;
-        reflection.addArc (face.getX() + radius * 0.18f, face.getY() + radius * 0.15f,
-                           face.getWidth() - radius * 0.36f, face.getHeight() - radius * 0.36f,
-                           juce::MathConstants<float>::pi * 1.08f,
-                           juce::MathConstants<float>::pi * 1.78f, true);
-        g.setColour (juce::Colour (0xffd7f6ff).withAlpha (0.15f));
-        g.strokePath (reflection, juce::PathStrokeType (1.0f));
-        g.setColour (juce::Colour (0xff02070b).withAlpha (0.82f));
-        g.drawEllipse (face.reduced (5.0f), 0.9f);
-    }
-
-    // Neon edge treatment used sparingly on the main control cards.
-    void drawNeonFrame (juce::Graphics& g, juce::Rectangle<float> area,
-                        juce::Colour colour, float intensity = 1.0f)
-    {
-        juce::Path frame;
-        frame.addRoundedRectangle (area.reduced (1.0f), 12.0f);
-        strokeNeonPath (g, frame, colour.withAlpha (0.72f * intensity), 0.9f);
-    }
-
-    // Symmetrical vector tube: all points are drawn around the tile centre, without transforms.
     void drawTubeIllustration (juce::Graphics& g, juce::Rectangle<float> area,
                                juce::Colour glowColour, bool selected)
     {
@@ -380,9 +182,9 @@ SpectrumDisplay::~SpectrumDisplay()
 
 juce::Rectangle<float> SpectrumDisplay::getPlotBounds() const
 {
-    return { 58.0f, 48.0f,
-             static_cast<float> (getWidth()) - 78.0f,
-             static_cast<float> (getHeight()) - 88.0f };
+    return { 22.0f, 18.0f,
+             static_cast<float> (getWidth()) - 44.0f,
+             static_cast<float> (getHeight()) - 36.0f };
 }
 
 void SpectrumDisplay::timerCallback()
@@ -495,30 +297,7 @@ void SpectrumDisplay::paint (juce::Graphics& g)
     g.drawRoundedRectangle (glassBounds, 8.0f, 0.8f);
 
 
-    // Unified legend: all three analysis layers remain visible on this shared live display.
-    const int legendY = 15;
-    float legendX = static_cast<float> (getWidth()) - 520.0f;
-    const auto drawLegendItem = [&] (juce::Colour colour, const juce::String& text, float itemWidth)
-    {
-        g.setColour (colour);
-        g.fillEllipse (legendX, static_cast<float> (legendY + 4), 7.0f, 7.0f);
-        g.setColour (textSoft);
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        g.drawText (text, juce::Rectangle<float> (legendX + 11.0f, static_cast<float> (legendY),
-                                                  itemWidth - 11.0f, 16.0f),
-                    juce::Justification::centredLeft);
-        legendX += itemWidth;
-    };
-    drawLegendItem (inputTrace, "IN", 48.0f);
-    drawLegendItem (outputTrace, "OUT", 55.0f);
-    if (suppressorOverlayVisible) drawLegendItem (reductionTrace, "SUPPRESS", 92.0f);
-    if (deEsserOverlayVisible)
-    {
-        drawLegendItem (shBandAccent, juce::String::fromUTF8 ("\xD0\xA8"), 42.0f);
-        drawLegendItem (sBandAccent, juce::String::fromUTF8 ("\xD0\xA1"), 42.0f);
-    }
-    if (equalizerOverlayVisible) drawLegendItem (eqAccent, "EQ", 45.0f);
-    if (lowCutOverlayVisible) drawLegendItem (lowCutAccent, "LOW CUT", 82.0f);
+    // No legend text above the spectrum: the graph is a clean, uninterrupted surface.
 
     const auto plot = getPlotBounds();
     g.setColour (juce::Colour (0xd9091116));
@@ -1133,9 +912,9 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
         fissure.lineTo (centre.x - sr * 0.20f, centre.y + sr * 0.18f);
         fissure.lineTo (centre.x + sr * 0.08f, centre.y + sr * 0.43f);
         fissure.lineTo (centre.x + sr * 0.34f, centre.y + sr * 0.12f);
-        g.setColour (juce::Colour (0xff23f5e5).withAlpha (0.12f + 0.34f * energy * pulse));
+        g.setColour (juce::Colour (0xffdddddd).withAlpha (0.12f + 0.34f * energy * pulse));
         g.strokePath (fissure, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (juce::Colour (0xffa8fff5).withAlpha (0.30f + 0.65f * energy));
+        g.setColour (juce::Colour (0xfff0f0f0).withAlpha (0.30f + 0.65f * energy));
         g.strokePath (fissure, juce::PathStrokeType (1.15f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         if (position > 0.001f)
         {
@@ -1152,7 +931,7 @@ void VOX_COREAudioProcessorEditor::KnobLookAndFeel::drawRotarySlider (
         g.drawEllipse (centre.x - radius * 0.29f, centre.y - radius * 0.29f, radius * 0.58f, radius * 0.58f, 1.0f);
         const juce::Point<float> pe (centre.x + std::cos (angle) * radius * 0.64f, centre.y + std::sin (angle) * radius * 0.64f);
         juce::Path pointer; pointer.startNewSubPath (centre); pointer.lineTo (pe);
-        g.setColour (juce::Colour (0xffc7fff8).withAlpha (0.12f)); g.strokePath (pointer, juce::PathStrokeType (5.0f));
+        g.setColour (juce::Colour (0xffdddddd).withAlpha (0.12f)); g.strokePath (pointer, juce::PathStrokeType (5.0f));
         g.setColour (juce::Colour (0xffe6fffb).withAlpha (0.94f)); g.strokePath (pointer, juce::PathStrokeType (1.5f));
         g.setColour (juce::Colour (0xffd5f7f4)); g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
         g.drawText ("CORE", body.toNearestInt().withTrimmedTop (static_cast<int> (radius * 0.83f)), juce::Justification::centred);
@@ -1316,7 +1095,7 @@ void VOX_COREAudioProcessorEditor::PowerButton::paintButton (
     {
         const auto centre = r.getCentre();
         const float radius = juce::jmin (r.getWidth(), r.getHeight()) * 0.43f;
-        const auto glow = juce::Colour (0xff62fff0);
+        const auto glow = juce::Colour (0xffeeeeee);
         const float intensity = on ? 1.0f : 0.12f;
 
         // A soft radial bloom makes the core appear to ignite when switched on.
@@ -1599,7 +1378,7 @@ VOX_COREAudioProcessorEditor::VOX_COREAudioProcessorEditor (
       spectrumDisplay (processor),
       compressorMeter (processor)
 {
-    setSize (1120, 700);
+    setSize (1120, 680);
     setResizable (false, false);
     startTimerHz (30);
 
@@ -2300,146 +2079,106 @@ void VOX_COREAudioProcessorEditor::showPage (Page page)
 
 void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    const auto bounds = getLocalBounds().toFloat();
-    juce::ColourGradient background (juce::Colour (0xff0a1a28), 0.0f, 0.0f,
-                                     juce::Colour (0xff02050b), bounds.getRight(),
-                                     bounds.getBottom(), false);
-    g.setGradientFill (background);
-    g.fillAll();
+    g.fillAll (juce::Colour (0xff050505));
 
-    // Spectral chassis language: restrained diagonal traces and a cold upper light.
-    g.saveState();
-    g.reduceClipRegion (getLocalBounds().reduced (8));
-    g.setColour (juce::Colour (0xff3ad9e4).withAlpha (0.028f));
-    for (int x = -500; x < getWidth() + 500; x += 56)
-        g.drawLine (static_cast<float> (x), 54.0f,
-                    static_cast<float> (x + 240), 690.0f, 0.7f);
-    g.setColour (juce::Colour (0xff4dc9ff).withAlpha (0.08f));
-    g.drawLine (22.0f, 54.0f, 470.0f, 54.0f, 1.0f);
-    g.setColour (juce::Colour (0xff36f0e2).withAlpha (0.10f));
-    g.drawLine (650.0f, 54.0f, 1098.0f, 54.0f, 1.0f);
-    g.restoreState();
+    // Minimal monochrome hierarchy: flat surfaces, hairline dividers, no decorative chassis.
+    g.setColour (juce::Colour (0xff242424));
+    g.drawHorizontalLine (52, 16.0f, 1104.0f);
+    g.drawHorizontalLine (260, 16.0f, 1104.0f);
+    g.drawHorizontalLine (306, 16.0f, 1104.0f);
+    g.drawHorizontalLine (666, 16.0f, 1104.0f);
 
-    drawBrushedMetalPlate (g, { 12.0f, 8.0f, 1096.0f, 40.0f },
-                           juce::Colour (0xff192630), juce::Colour (0xff080e14), 8.0f, false);
-    g.setColour (juce::Colour (0xff748b98));
-    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
-    g.drawText ("VOCAL PROCESSING", 188, 17, 180, 20, juce::Justification::centredLeft);
-    g.setColour (accent.withAlpha (0.75f));
-    g.fillRoundedRectangle (1082.0f, 27.0f, 10.0f, 2.0f, 1.0f);
+    g.setColour (juce::Colour (0xfff0f0f0));
+    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+    g.drawText ("VOX CORE", 22, 16, 140, 24, juce::Justification::centredLeft);
 
-    // Instrument-style header: CORE at left, wide spectral viewport across the chassis.
-    drawBrushedMetalPlate (g, { 12.0f, 56.0f, 132.0f, 160.0f },
-                           juce::Colour (0xff172c38), juce::Colour (0xff050a12), 12.0f, false);
-    g.setColour (juce::Colour (0xffe5edf0));
-    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.drawText ("CORE", 20, 62, 116, 16, juce::Justification::centred);
     const float coreAmount = static_cast<float> (coreMixSlider.getValue()) * 0.01f;
-    const auto heat = coreHeatColour (coreAmount);
-    g.setColour (heat.withAlpha (0.25f + 0.65f * coreAmount));
-    g.fillRoundedRectangle (34.0f, 190.0f, 88.0f, 1.5f, 0.75f);
+    g.setColour (juce::Colour (0xff202020));
+    g.drawVerticalLine (148, 64.0f, 250.0f);
+    g.setColour (juce::Colour (0xffa8a8a8));
+    g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+    g.drawText ("CORE", 24, 62, 112, 16, juce::Justification::centred);
+    g.setColour (juce::Colour (0xffd8d8d8).withAlpha (0.18f + 0.52f * coreAmount));
+    g.fillRect (34.0f, 254.0f, 88.0f, 1.0f);
 
-    drawBrushedMetalPlate (g, { 152.0f, 56.0f, 956.0f, 160.0f },
-                           juce::Colour (0xff102b38), juce::Colour (0xff040a12), 12.0f, false);
-    g.setColour (accent.withAlpha (0.34f));
-    g.fillRoundedRectangle (164.0f, 61.0f, 932.0f, 1.2f, 0.6f);
-
-    // One compact navigation rail; selected section is the only illuminated tab.
-    drawBrushedMetalPlate (g, { 12.0f, 222.0f, 1096.0f, 42.0f },
-                           juce::Colour (0xff102633), juce::Colour (0xff050b12), 10.0f, false);
-
-    // Main module bay with a more angular inset header rail.
-    drawBrushedMetalPlate (g, { 12.0f, 272.0f, 1096.0f, 416.0f },
-                           juce::Colour (0xff142b37), juce::Colour (0xff040911), 12.0f, false);
-    drawControlDeck (g, { 16.0f, 276.0f, 1088.0f, 42.0f },
-                     juce::Colour (0xff657f8d), 7.0f);
-
+    g.setColour (juce::Colour (0xfff0f0f0));
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
     juce::String sectionName;
-    juce::Colour sectionAccent = accent;
     switch (currentPage)
     {
-        case Page::lowCut: sectionName = "LOW CUT"; sectionAccent = lowCutAccent; break;
-        case Page::suppressor: sectionName = "RESONANCE SUPPRESSOR"; sectionAccent = suppressorAccent; break;
-        case Page::deEsser: sectionName = "DUAL-BAND DE-ESSER"; sectionAccent = deEsserAccent; break;
-        case Page::compressor: sectionName = "FET COMPRESSOR"; sectionAccent = compressorAccent; break;
-        case Page::equalizer: sectionName = "ANALOG EQ"; sectionAccent = eqAccent; break;
-        case Page::saturation: sectionName = "TUBE / TAPE SATURATION"; sectionAccent = saturationAccent; break;
-        case Page::transientShaper: sectionName = "TRANSIENT SHAPER"; sectionAccent = transientAccent; break;
+        case Page::lowCut: sectionName = "LOW CUT"; break;
+        case Page::suppressor: sectionName = "RESONANCE SUPPRESSOR"; break;
+        case Page::deEsser: sectionName = "DUAL-BAND DE-ESSER"; break;
+        case Page::compressor: sectionName = "FET COMPRESSOR"; break;
+        case Page::equalizer: sectionName = "ANALOG EQ"; break;
+        case Page::saturation: sectionName = "TUBE / TAPE SATURATION"; break;
+        case Page::transientShaper: sectionName = "TRANSIENT SHAPER"; break;
     }
-    g.setColour (sectionAccent);
-    g.fillRoundedRectangle (28.0f, 291.0f, 3.0f, 12.0f, 1.5f);
-    g.setColour (juce::Colour (0xffe0e9ed));
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText (sectionName, 40, 282, 460, 28, juce::Justification::centredLeft);
-    g.setColour (juce::Colour (0xff748b98));
+    g.drawText (sectionName, 28, 314, 500, 24, juce::Justification::centredLeft);
+    g.setColour (juce::Colour (0xff777777));
     g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
-    g.drawText ("MODULE", 930, 286, 66, 18, juce::Justification::centredRight);
+    g.drawText ("SECTION", 920, 318, 74, 16, juce::Justification::centredRight);
 
     if (currentPage == Page::lowCut)
     {
-        drawControlDeck (g, { 34.0f, 336.0f, 520.0f, 306.0f }, accent, 12.0f);
-        drawControlDeck (g, { 580.0f, 336.0f, 506.0f, 306.0f }, lowCutAccent, 12.0f);
-        g.setColour (accent);
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+        g.setColour (juce::Colour (0xff777777));
+        g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
         g.drawText ("MOUTH CLEANUP", 58, 344, 230, 22, juce::Justification::centredLeft);
-        g.setColour (lowCutAccent);
         g.drawText ("LOW CUT FILTER", 606, 344, 230, 22, juce::Justification::centredLeft);
-        g.setColour (juce::Colour (0xff4a7486).withAlpha (0.45f));
-        g.drawVerticalLine (568, 356.0f, 624.0f);
+        g.setColour (juce::Colour (0xff292929));
+        g.drawVerticalLine (568, 356.0f, 642.0f);
     }
 
-    // Three separate analog EQ bands: low shelf, mid bell and high shelf.
     if (currentPage == Page::equalizer)
     {
-        const juce::Rectangle<float> low (34.0f, 320.0f, 326.0f, 330.0f);
-        const juce::Rectangle<float> mid (397.0f, 320.0f, 326.0f, 330.0f);
-        const juce::Rectangle<float> high (760.0f, 320.0f, 326.0f, 330.0f);
-        const auto drawBand = [&g] (juce::Rectangle<float> area, const juce::String& name,
-                                    const juce::String& subtitle, juce::Colour colour)
-        {
-            juce::ColourGradient face (juce::Colour (0xff111c25), area.getX(), area.getY(),
-                                       juce::Colour (0xff080e14), area.getX(), area.getBottom(), false);
-            g.setGradientFill (face);
-            g.fillRoundedRectangle (area, 9.0f);
-            g.setColour (juce::Colour (0xff526a77).withAlpha (0.42f));
-            g.drawRoundedRectangle (area.reduced (0.5f), 9.0f, 0.8f);
-            g.setColour (colour);
-            g.fillRoundedRectangle (area.getX() + 14.0f, area.getY() + 13.0f, 3.0f, 17.0f, 1.5f);
-            g.setColour (juce::Colour (0xffe1e9ed));
-            g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-            g.drawText (name, area.getX() + 25.0f, area.getY() + 8.0f, 130.0f, 22.0f,
-                        juce::Justification::centredLeft);
-            g.setColour (juce::Colour (0xff81939e));
-            g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
-            g.drawText (subtitle, area.getX() + 25.0f, area.getY() + 29.0f, 180.0f, 14.0f,
-                        juce::Justification::centredLeft);
-            g.setColour (colour.withAlpha (0.12f));
-            g.drawHorizontalLine (area.getY() + 51.0f, area.getX() + 14.0f, area.getRight() - 14.0f);
+        const juce::Rectangle<float> bands[] = {
+            { 34.0f, 320.0f, 326.0f, 330.0f },
+            { 397.0f, 320.0f, 326.0f, 330.0f },
+            { 760.0f, 320.0f, 326.0f, 330.0f }
         };
-        drawBand (low, "LOW", "LOW SHELF", juce::Colour (0xff64b9c5));
-        drawBand (mid, "MID", "BELL / Q", juce::Colour (0xffa58be0));
-        drawBand (high, "HIGH", "HIGH SHELF", juce::Colour (0xffd29b70));
+        const char* names[] = { "LOW", "MID", "HIGH" };
+        const char* subtitles[] = { "LOW SHELF", "BELL / Q", "HIGH SHELF" };
+        for (int i = 0; i < 3; ++i)
+        {
+            g.setColour (juce::Colour (0xff111111));
+            g.fillRect (bands[i]);
+            g.setColour (juce::Colour (0xff333333));
+            g.drawRect (bands[i], 0.8f);
+            g.setColour (juce::Colour (0xffeeeeee));
+            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+            g.drawText (names[i], bands[i].getX() + 16.0f, bands[i].getY() + 8.0f,
+                        120.0f, 20.0f, juce::Justification::centredLeft);
+            g.setColour (juce::Colour (0xff777777));
+            g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
+            g.drawText (subtitles[i], bands[i].getX() + 16.0f, bands[i].getY() + 29.0f,
+                        160.0f, 14.0f, juce::Justification::centredLeft);
+            g.setColour (juce::Colour (0xff292929));
+            g.drawHorizontalLine (bands[i].getY() + 51.0f, bands[i].getX() + 14.0f,
+                                  bands[i].getRight() - 14.0f);
+        }
     }
 
     if (currentPage == Page::saturation)
     {
         const juce::Rectangle<float> tubeTile (350.0f, 340.0f, 190.0f, 118.0f);
         const juce::Rectangle<float> tapeTile (580.0f, 340.0f, 190.0f, 118.0f);
-        drawControlDeck (g, tubeTile, saturationAccent, 8.0f);
-        drawControlDeck (g, tapeTile, lowCutAccent, 8.0f);
-        const float breath = 0.62f + 0.38f * (0.5f + 0.5f * std::sin (animationPhase - 0.7f));
-        const float signalFlicker = 0.12f * juce::jlimit (0.0f, 1.0f, smoothedAudioEnvelope * 5.0f);
-        drawTubeIllustration (g, tubeTile, saturationAccent.withAlpha (breath + signalFlicker), tubeModeButton.getToggleState());
-        drawCassetteIllustration (g, tapeTile, lowCutAccent.withAlpha (breath * 0.82f + signalFlicker), tapeModeButton.getToggleState());
-        g.setColour (tubeModeButton.getToggleState() ? accent : textSoft);
+        g.setColour (juce::Colour (0xff101010));
+        g.fillRect (tubeTile);
+        g.fillRect (tapeTile);
+        g.setColour (juce::Colour (0xff383838));
+        g.drawRect (tubeTile, 0.8f);
+        g.drawRect (tapeTile, 0.8f);
+        const float breath = 0.72f + 0.28f * (0.5f + 0.5f * std::sin (animationPhase - 0.7f));
+        const float signalFlicker = 0.08f * juce::jlimit (0.0f, 1.0f, smoothedAudioEnvelope * 5.0f);
+        const auto monoTube = juce::Colour (0xffd8d8d8).withAlpha (breath + signalFlicker);
+        const auto monoTape = juce::Colour (0xffa8a8a8).withAlpha (breath * 0.9f + signalFlicker);
+        drawTubeIllustration (g, tubeTile, monoTube, tubeModeButton.getToggleState());
+        drawCassetteIllustration (g, tapeTile, monoTape, tapeModeButton.getToggleState());
+        g.setColour (juce::Colour (0xffeeeeee));
         g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
         g.drawText ("TUBE", tubeTile.toNearestInt().withTrimmedTop (94), juce::Justification::centred);
-        g.setColour (tapeModeButton.getToggleState() ? accent : textSoft);
         g.drawText ("TAPE", tapeTile.toNearestInt().withTrimmedTop (94), juce::Justification::centred);
     }
-
-    g.setColour (accent.withAlpha (0.10f));
-    g.drawLine (24.0f, 674.0f, 1096.0f, 674.0f, 0.7f);
 }
 
 void VOX_COREAudioProcessorEditor::resized()
@@ -2454,10 +2193,10 @@ void VOX_COREAudioProcessorEditor::resized()
     mouthClickSlider.setBounds (170, 386, 170, 146);
     mouthBreathSlider.setBounds (360, 386, 170, 146);
     mouthLearnButton.setBounds (218, 548, 264, 34);
-    spectrumDisplay.setBounds (164, 64, 932, 148);
+    spectrumDisplay.setBounds (164, 64, 932, 204);
 
     // Seven equal navigation keys with consistent spacing.
-    const int navX = 16, navY = 226, navW = 1088, navH = 34, gap = 4;
+    const int navX = 16, navY = 270, navW = 1088, navH = 30, gap = 4;
     const int tabW = (navW - gap * 6) / 7;
     ModuleNavButton* tabs[] = { &lowCutTab, &suppressorTab, &deEsserTab,
                                 &compressorTab, &equalizerTab, &saturationTab, &transientTab };
@@ -2465,7 +2204,7 @@ void VOX_COREAudioProcessorEditor::resized()
         tabs[i]->setBounds (navX + i * (tabW + gap), navY, tabW, navH);
 
     // One consistent power-switch position in the section title rail.
-    const int powerX = 1018, powerY = 279;
+    const int powerX = 1018, powerY = 316;
     lowCutEnableButton.setBounds (powerX, powerY, 66, 26);
     suppressorEnableButton.setBounds (powerX, powerY, 66, 26);
     deEsserEnableButton.setBounds (powerX, powerY, 66, 26);
