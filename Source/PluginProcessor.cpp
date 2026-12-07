@@ -118,6 +118,7 @@ VOX_COREAudioProcessor::VOX_COREAudioProcessor()
     transientHighAttackParameter = parameters.getRawParameterValue ("transientHighAttack");
     transientHighSustainParameter = parameters.getRawParameterValue ("transientHighSustain");
     coreEnabledParameter = parameters.getRawParameterValue ("coreEnabled");
+    coreMixParameter = parameters.getRawParameterValue ("coreMix");
 }
 
 VOX_COREAudioProcessor::~VOX_COREAudioProcessor() = default;
@@ -290,9 +291,12 @@ VOX_COREAudioProcessor::createParameterLayout()
         juce::ParameterID { "transientHighSustain", 1 }, "Transient High Sustain",
         juce::NormalisableRange<float> (-100.0f, 100.0f, 0.1f), 0.0f));
 
-    // One-switch final polish: chorus, short room and subtle harmonics.
+    // CORE: one enable switch plus a wet/dry amount for the combined spatial/harmonic layer.
     layout.add (std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "coreEnabled", 1 }, "CORE Enabled", false));
+    layout.add (std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "coreMix", 1 }, "CORE Mix",
+        juce::NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.35f));
 
     return layout;
 }
@@ -585,8 +589,12 @@ void VOX_COREAudioProcessor::processBlock (
     }
 
     if (coreEffect != nullptr)
+    {
         coreEffect->setEnabled (coreEnabledParameter != nullptr
             && coreEnabledParameter->load (std::memory_order_relaxed) > 0.5f);
+        coreEffect->setMix (coreMixParameter != nullptr
+            ? coreMixParameter->load (std::memory_order_relaxed) : 0.35f);
+    }
 
     // Duplicate the mono vocal signal to both output channels before stereo DSP.
     // This prevents a silent right channel and gives stereo modules two channels
