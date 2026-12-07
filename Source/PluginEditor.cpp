@@ -1570,54 +1570,34 @@ void VOX_COREAudioProcessorEditor::ModuleNavButton::paintButton (
 {
     auto r = getLocalBounds().toFloat().reduced (0.8f);
     const bool active = getToggleState();
-    const auto top = active ? juce::Colour (0xff172832) : juce::Colour (0xff0a1219);
-    const auto bottom = active ? juce::Colour (0xff0a171f) : juce::Colour (0xff050a10);
+    const auto face = active ? juce::Colour (0xff172832)
+                             : juce::Colour (0xff0a1219);
 
-    g.setColour (juce::Colour (0xff000205).withAlpha (0.88f));
-    g.fillRoundedRectangle (r.translated (0.0f, 2.0f), 7.0f);
-    juce::ColourGradient face (highlighted ? top.brighter (0.06f) : top,
-                               r.getX(), r.getY(),
-                               pressed ? bottom.darker (0.10f) : bottom,
-                               r.getX(), r.getBottom(), false);
-    g.setGradientFill (face);
-    g.fillRoundedRectangle (r, 7.0f);
-
-    g.setColour (active ? accentColour.withAlpha (0.40f)
-                        : juce::Colour (0xff71818b).withAlpha (0.16f));
-    g.drawRoundedRectangle (r.reduced (0.5f), 7.0f, active ? 1.0f : 0.7f);
+    g.setColour (juce::Colour (0xff020509).withAlpha (0.70f));
+    g.fillRoundedRectangle (r, 5.0f);
+    g.setColour (highlighted ? face.brighter (0.08f) : face);
+    g.fillRoundedRectangle (r.reduced (0.6f), 5.0f);
+    g.setColour (juce::Colour (0xff607581).withAlpha (active ? 0.62f : 0.18f));
+    g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 0.7f);
 
     if (active)
     {
-        g.setColour (accentColour.withAlpha (0.16f));
-        g.fillRoundedRectangle (r.getX() + 1.0f, r.getY() + 8.0f,
-                                5.0f, r.getHeight() - 16.0f, 2.5f);
-        g.setColour (accentColour);
-        g.fillRoundedRectangle (r.getX() + 2.0f, r.getY() + 11.0f,
-                                1.8f, r.getHeight() - 22.0f, 0.9f);
+        g.setColour (accentColour.withAlpha (0.95f));
+        g.fillRoundedRectangle (r.getX() + 10.0f, r.getBottom() - 3.0f,
+                                r.getWidth() - 20.0f, 1.8f, 0.9f);
     }
 
-    g.setColour (active ? juce::Colour (0xffe4edf1) : juce::Colour (0xffa5b2ba));
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText (getButtonText(),
-                juce::Rectangle<int> (juce::roundToInt (r.getX() + 16.0f),
-                                      juce::roundToInt (r.getY()),
-                                      juce::roundToInt (r.getWidth() - 34.0f),
-                                      juce::roundToInt (r.getHeight())),
-                juce::Justification::centredLeft, true);
+    g.setColour (active ? juce::Colour (0xffe6eef2) : juce::Colour (0xff92a2ac));
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText (getButtonText(), r.toNearestInt().reduced (5, 1),
+                juce::Justification::centred, true);
 
-    const float ledX = r.getRight() - 12.0f;
-    const float ledY = r.getCentreY();
-    g.setColour (juce::Colour (0xff02060a));
-    g.fillEllipse (ledX - 3.4f, ledY - 3.4f, 6.8f, 6.8f);
-    if (active)
+    if (pressed)
     {
-        g.setColour (accentColour.withAlpha (0.18f));
-        g.fillEllipse (ledX - 5.0f, ledY - 5.0f, 10.0f, 10.0f);
+        g.setColour (accentColour.withAlpha (0.08f));
+        g.fillRoundedRectangle (r.reduced (1.0f), 4.0f);
     }
-    g.setColour (active ? accentColour : juce::Colour (0xff3d505c));
-    g.fillEllipse (ledX - 2.1f, ledY - 2.1f, 4.2f, 4.2f);
 }
-
 
 // ============================================================
 // EDITOR CONSTRUCTOR
@@ -2336,9 +2316,6 @@ void VOX_COREAudioProcessorEditor::paint (juce::Graphics& g)
 
     drawBrushedMetalPlate (g, { 12.0f, 8.0f, 1096.0f, 40.0f },
                            juce::Colour (0xff192630), juce::Colour (0xff080e14), 8.0f, false);
-    g.setColour (juce::Colour (0xffe1e9ed));
-    g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
-    g.drawText ("VOX CORE", 24, 13, 160, 28, juce::Justification::centredLeft);
     g.setColour (juce::Colour (0xff748b98));
     g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
     g.drawText ("VOCAL PROCESSING", 188, 17, 180, 20, juce::Justification::centredLeft);
