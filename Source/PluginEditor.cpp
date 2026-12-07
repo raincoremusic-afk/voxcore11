@@ -2528,8 +2528,8 @@ void VOX_COREAudioProcessorEditor::resized()
 
     mouthClickLabel.setBounds (228, 105, 88, 16);
     mouthBreathLabel.setBounds (324, 105, 88, 16);
-    mouthClickSlider.setBounds (226, 118, 92, 116);
-    mouthBreathSlider.setBounds (322, 118, 92, 116);
+    mouthClickSlider.setBounds (226, 123, 92, 112);
+    mouthBreathSlider.setBounds (322, 123, 92, 112);
     mouthLearnButton.setBounds (270, 250, 100, 28);
 
     // Power switches align in the module title bars.
