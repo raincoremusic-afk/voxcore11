@@ -97,6 +97,7 @@ public:
     {
         return fetCompressor != nullptr ? fetCompressor->getOutputPeakDb() : -90.0f;
     }
+    float getInputEnvelope() const noexcept { return inputEnvelope.load (std::memory_order_relaxed); }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -115,6 +116,7 @@ private:
     CoreEffect* coreEffect = nullptr;
 
     SpectrumAnalyzer spectrumAnalyzer;
+    std::atomic<float> inputEnvelope { 0.0f };
     juce::AudioBuffer<float> analyzerInputBuffer;
     std::vector<float> analyzerInputDelay;
     int analyzerDelayWritePosition = 0;
