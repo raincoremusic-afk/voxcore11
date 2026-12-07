@@ -3,6 +3,7 @@
   <MAINGROUP id="q8OWny" name="VOX_CORE">
     <GROUP id="{C2648D49-102B-2ED4-4BA9-53684AC8F9CC}" name="Source">
       <FILE id="UCDHBz" name="PluginProcessor.cpp" compile="1" resource="0" file="Source/PluginProcessor.cpp" />
+      <FILE id="{C1A1D3E2-8A4F-4F9B-9B22-9C3A8D7E4B10}" name="MouthCleanup.h" compile="0" resource="0" file="Source/DSP/Modules/MouthCleanup.h" />
       <FILE id="Ob4cpL" name="PluginProcessor.h" compile="0" resource="0" file="Source/PluginProcessor.h" />
       <FILE id="fVsi4h" name="PluginEditor.cpp" compile="1" resource="0" file="Source/PluginEditor.cpp" />
       <FILE id="DRTcfr" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h" />
